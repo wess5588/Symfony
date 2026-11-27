@@ -23,12 +23,24 @@
                 <th>DateCreation</th>
                 <td>{{ ordonnance.dateCreation ? ordonnance.dateCreation|date('Y-m-d H:i:s') : '' }}</td>
             </tr>
+            <tr>
+                <th>Praticien</th>
+                <td>{{ ordonnance.praticien ? ordonnance.praticien.nom ~ ' ' ~ ordonnance.praticien.prenom : '' }}</td>
+            </tr>
+            {% if is_granted('ROLE_ADMIN') %}
+                <tr>
+                    <th>Patient</th>
+                    <td>{{ ordonnance.patient ? ordonnance.patient.email : '' }}</td>
+                </tr>
+            {% endif %}
         </tbody>
     </table>
 
     <a href="{{ path('app_ordonnance_index') }}">back to list</a>
 
-    <a href="{{ path('app_ordonnance_edit', {'id': ordonnance.id}) }}">edit</a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_ordonnance_edit', {'id': ordonnance.id}) }}">edit</a>
 
-    {{ include('ordonnance/_delete_form.html.twig') }}
+        {{ include('ordonnance/_delete_form.html.twig') }}
+    {% endif %}
 {% endblock %}

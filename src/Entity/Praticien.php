@@ -30,6 +30,10 @@ class Praticien
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $photo = null;
 
+    #[ORM\OneToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?User $user = null;
+
     /**
      * @var Collection<int, Ordonnance>
      */
@@ -106,6 +110,18 @@ class Praticien
         return $this;
     }
 
+    public function getUser(): ?User
+    {
+        return $this->user;
+    }
+
+    public function setUser(?User $user): static
+    {
+        $this->user = $user;
+
+        return $this;
+    }
+
     /**
      * @return Collection<int, Ordonnance>
      */
@@ -127,7 +143,6 @@ class Praticien
     public function removeOrdonnance(Ordonnance $ordonnance): static
     {
         if ($this->ordonnances->removeElement($ordonnance)) {
-            // set the owning side to null (unless already changed)
             if ($ordonnance->getPraticien() === $this) {
                 $ordonnance->setPraticien(null);
             }

@@ -17,14 +17,16 @@ class OrdonnanceType extends AbstractType
         $builder
             ->add('titre')
             ->add('contenu')
-            ->add('dateCreation')
+            ->add('dateCreation', null, [
+                'widget' => 'single_text',
+            ])
             ->add('patient', EntityType::class, [
                 'class' => User::class,
-                'choice_label' => 'id',
+                'choice_label' => 'email',
             ])
             ->add('praticien', EntityType::class, [
                 'class' => Praticien::class,
-                'choice_label' => 'id',
+                'choice_label' => static fn (Praticien $praticien): string => trim(($praticien->getNom() ?? '').' '.($praticien->getPrenom() ?? '')),
             ])
         ;
     }

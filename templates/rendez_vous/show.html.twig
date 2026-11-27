@@ -23,12 +23,20 @@
                 <th>Motif</th>
                 <td>{{ rendez_vou.motif }}</td>
             </tr>
+            {% if is_granted('ROLE_ADMIN') %}
+                <tr>
+                    <th>Patient</th>
+                    <td>{{ rendez_vou.patient ? rendez_vou.patient.email : '' }}</td>
+                </tr>
+            {% endif %}
         </tbody>
     </table>
 
     <a href="{{ path('app_rendez_vous_index') }}">back to list</a>
 
-    <a href="{{ path('app_rendez_vous_edit', {'id': rendez_vou.id}) }}">edit</a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_rendez_vous_edit', {'id': rendez_vou.id}) }}">edit</a>
 
-    {{ include('rendez_vous/_delete_form.html.twig') }}
+        {{ include('rendez_vous/_delete_form.html.twig') }}
+    {% endif %}
 {% endblock %}

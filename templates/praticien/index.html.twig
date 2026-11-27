@@ -25,10 +25,16 @@
                 <td>{{ praticien.prenom }}</td>
                 <td>{{ praticien.specialite }}</td>
                 <td>{{ praticien.telephone }}</td>
-                <td>{{ praticien.photo }}</td>
+                <td>
+                    {% if praticien.photo %}
+                        <img src="{{ asset('uploads/praticiens/' ~ praticien.photo) }}" alt="{{ praticien.nom }} {{ praticien.prenom }}" style="max-height: 120px;">
+                    {% endif %}
+                </td>
                 <td>
                     <a href="{{ path('app_praticien_show', {'id': praticien.id}) }}">show</a>
-                    <a href="{{ path('app_praticien_edit', {'id': praticien.id}) }}">edit</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_praticien_edit', {'id': praticien.id}) }}">edit</a>
+                    {% endif %}
                 </td>
             </tr>
         {% else %}
@@ -39,5 +45,7 @@
         </tbody>
     </table>
 
-    <a href="{{ path('app_praticien_new') }}">Create new</a>
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_praticien_new') }}">Create new</a>
+    {% endif %}
 {% endblock %}

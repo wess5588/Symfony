@@ -2,13 +2,18 @@
 
 namespace App\Controller;
 
+use App\Entity\Praticien;
 use App\Entity\RendezVous;
+use App\Entity\Service;
 use App\Entity\User;
 use App\Form\RendezVousType;
+use App\Repository\PraticienRepository;
 use App\Repository\RendezVousRepository;
+use App\Repository\ServiceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -44,6 +49,50 @@ final class RendezVousController extends AbstractController
         ]);
     }
 
+    #[Route('/available-praticiens', name: 'app_rendez_vous_available_praticiens', methods: ['GET'])]
+    public function availablePraticiens(
+        Request $request,
+        ServiceRepository $serviceRepository,
+        PraticienRepository $praticienRepository,
+        RendezVousRepository $rendezVousRepository
+    ): JsonResponse {
+        $serviceId = $request->query->getInt('serviceId');
+        $dateHeureRaw = (string) $request->query->get('dateHeure', '');
+
+        if ($serviceId <= 0 || $dateHeureRaw === '') {
+            return $this->json([]);
+        }
+
+        $service = $serviceRepository->find($serviceId);
+        if (!$service instanceof Service) {
+            return $this->json([]);
+        }
+
+        $requestedStart = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $dateHeureRaw)
+            ?: \DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s', $dateHeureRaw);
+
+        if (!$requestedStart instanceof \DateTimeImmutable) {
+            return $this->json([]);
+        }
+
+        $durationMinutes = $service->getDuree() ?? 30;
+        $requestedEnd = $requestedStart->modify(sprintf('+%d minutes', $durationMinutes));
+
+        $matchingPraticiens = $this->findPraticiensForService($praticienRepository, $service);
+
+        $available = [];
+        foreach ($matchingPraticiens as $praticien) {
+            if (!$this->isPraticienBusy($rendezVousRepository, $praticien, $requestedStart, $requestedEnd)) {
+                $available[] = [
+                    'id' => $praticien->getId(),
+                    'label' => sprintf('Dr. %s %s', $praticien->getNom(), $praticien->getPrenom()),
+                ];
+            }
+        }
+
+        return $this->json($available);
+    }
+
     #[Route('/new', name: 'app_rendez_vous_new', methods: ['GET', 'POST'])]
     public function new(
         Request $request,
@@ -74,8 +123,19 @@ final class RendezVousController extends AbstractController
             }
 
             $selectedDate = $rendezVou->getDateHeure();
-            if ($selectedDate !== null && $this->isSlotTaken($rendezVousRepository, $selectedDate)) {
-                $form->get('dateHeure')->addError(new FormError('This date and time slot is already booked.'));
+            $selectedPraticien = method_exists($rendezVou, 'getPraticien') ? $rendezVou->getPraticien() : null;
+            $selectedService = method_exists($rendezVou, 'getService') ? $rendezVou->getService() : null;
+
+            if ($selectedDate !== null && $selectedPraticien instanceof Praticien) {
+                $start = \DateTimeImmutable::createFromInterface($selectedDate);
+                $duration = ($selectedService instanceof Service && $selectedService->getDuree() !== null)
+                    ? $selectedService->getDuree()
+                    : 30;
+                $end = $start->modify(sprintf('+%d minutes', $duration));
+
+                if ($this->isPraticienBusy($rendezVousRepository, $selectedPraticien, $start, $end)) {
+                    $form->get('praticien')->addError(new FormError('This practitioner is already booked at the selected date and time.'));
+                }
             }
 
             if ($form->isValid()) {
@@ -137,14 +197,65 @@ final class RendezVousController extends AbstractController
         return $this->redirectToRoute('app_rendez_vous_index', [], Response::HTTP_SEE_OTHER);
     }
 
-    private function isSlotTaken(RendezVousRepository $repository, \DateTimeInterface $targetDate): bool
+    /**
+     * @return Praticien[]
+     */
+    private function findPraticiensForService(PraticienRepository $praticienRepository, Service $service): array
     {
-        $targetFormatted = $targetDate->format('Y-m-d H:i');
-        foreach ($repository->findAll() as $existing) {
-            if ($existing->getStatut() === 'annule' || $existing->getDateHeure() === null) {
+        $qb = $praticienRepository->createQueryBuilder('p');
+        $metadata = $praticienRepository->getClassMetadata();
+
+        if ($metadata->hasAssociation('specialite')) {
+            $qb->andWhere('p.specialite = :service')
+                ->setParameter('service', $service);
+        } elseif ($metadata->hasField('specialite')) {
+            $qb->andWhere('p.specialite = :titre OR p.specialite = :id')
+                ->setParameter('titre', (string) $service->getTitre())
+                ->setParameter('id', (string) $service->getId());
+        }
+
+        return $qb->orderBy('p.nom', 'ASC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    private function isPraticienBusy(
+        RendezVousRepository $rendezVousRepository,
+        Praticien $praticien,
+        \DateTimeImmutable $requestedStart,
+        \DateTimeImmutable $requestedEnd
+    ): bool {
+        if (!method_exists(RendezVous::class, 'getPraticien')) {
+            return false;
+        }
+
+        $dayStart = $requestedStart->setTime(0, 0, 0);
+        $dayEnd = $requestedStart->setTime(23, 59, 59);
+
+        $appointments = $rendezVousRepository->createQueryBuilder('r')
+            ->andWhere('r.praticien = :praticien')
+            ->andWhere('r.dateHeure BETWEEN :dayStart AND :dayEnd')
+            ->andWhere('r.statut != :cancelled OR r.statut IS NULL')
+            ->setParameter('praticien', $praticien)
+            ->setParameter('dayStart', $dayStart)
+            ->setParameter('dayEnd', $dayEnd)
+            ->setParameter('cancelled', 'annule')
+            ->getQuery()
+            ->getResult();
+
+        foreach ($appointments as $existing) {
+            $existingDate = $existing->getDateHeure();
+            if ($existingDate === null) {
                 continue;
             }
-            if ($existing->getDateHeure()->format('Y-m-d H:i') === $targetFormatted) {
+
+            $existingStart = \DateTimeImmutable::createFromInterface($existingDate);
+            $existingDuration = (method_exists($existing, 'getService') && $existing->getService()?->getDuree() !== null)
+                ? $existing->getService()->getDuree()
+                : 30;
+            $existingEnd = $existingStart->modify(sprintf('+%d minutes', $existingDuration));
+
+            if ($requestedStart < $existingEnd && $existingStart < $requestedEnd) {
                 return true;
             }
         }

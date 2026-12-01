@@ -6,6 +6,7 @@ use App\Entity\Praticien;
 use App\Entity\User;
 use App\Form\PraticienType;
 use App\Repository\PraticienRepository;
+use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -35,6 +36,7 @@ final class PraticienController extends AbstractController
     public function new(
         Request $request,
         EntityManagerInterface $entityManager,
+        UserRepository $userRepository,
         UserPasswordHasherInterface $passwordHasher,
         Filesystem $filesystem,
         #[Autowire('%praticiens_directory%')] string $praticiensDirectory,
@@ -47,12 +49,8 @@ final class PraticienController extends AbstractController
 
         if ($form->isSubmitted()) {
             $email = trim((string) $form->get('email')->getData());
-            $plainPassword = (string) $form->get('plainPassword')->getData();
-
-            if ($email !== '' && $plainPassword === '') {
-                $form->get('plainPassword')->addError(new FormError('Please enter an initial password for the new account.'));
-            } elseif ($email === '' && $plainPassword !== '') {
-                $form->get('email')->addError(new FormError('Please enter an email address for the new account.'));
+            if ($email !== '' && $userRepository->findOneBy(['email' => $email]) !== null) {
+                $form->get('email')->addError(new FormError('Un compte utilise déjà cette adresse email.'));
             }
         }
 
@@ -60,24 +58,18 @@ final class PraticienController extends AbstractController
             $email = trim((string) $form->get('email')->getData());
             $plainPassword = (string) $form->get('plainPassword')->getData();
 
-            if ($email !== '' && $plainPassword !== '') {
-                $user = new User();
-                $user->setEmail($email);
-                $user->setRoles(['ROLE_PRATICIEN']);
-                $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
+            $user = new User();
+            $user->setEmail($email);
+            $user->setRoles(['ROLE_PRATICIEN']);
+            $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
 
-                $entityManager->persist($user);
-                $praticien->setUser($user);
-            } elseif ($praticien->getUser() instanceof User) {
-                $this->ensurePraticienRole($praticien->getUser());
-            }
+            $entityManager->persist($user);
+            $praticien->setUser($user);
 
             /** @var UploadedFile|null $photoFile */
             $photoFile = $form->get('photo')->getData();
-
             if ($photoFile instanceof UploadedFile) {
-                $newFilename = $this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory);
-                $praticien->setPhoto($newFilename);
+                $praticien->setPhoto($this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory));
             }
 
             $entityManager->persist($praticien);
@@ -106,24 +98,48 @@ final class PraticienController extends AbstractController
         Request $request,
         Praticien $praticien,
         EntityManagerInterface $entityManager,
+        UserRepository $userRepository,
+        UserPasswordHasherInterface $passwordHasher,
         Filesystem $filesystem,
         #[Autowire('%praticiens_directory%')] string $praticiensDirectory,
     ): Response {
         $oldPhoto = $praticien->getPhoto();
-        $form = $this->createForm(PraticienType::class, $praticien);
+        $user = $praticien->getUser();
+
+        $form = $this->createForm(PraticienType::class, $praticien, [
+            'create_user' => $user === null,
+            'current_email' => $user?->getEmail(),
+        ]);
         $form->handleRequest($request);
 
+        if ($form->isSubmitted()) {
+            $email = trim((string) $form->get('email')->getData());
+            $existingUser = $email !== '' ? $userRepository->findOneBy(['email' => $email]) : null;
+            if ($existingUser instanceof User && $existingUser !== $user) {
+                $form->get('email')->addError(new FormError('Un autre compte utilise déjà cette adresse email.'));
+            }
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
-            if ($praticien->getUser() instanceof User) {
-                $this->ensurePraticienRole($praticien->getUser());
+            $email = trim((string) $form->get('email')->getData());
+            $plainPassword = (string) $form->get('plainPassword')->getData();
+
+            if (!$user instanceof User) {
+                $user = new User();
+                $user->setRoles(['ROLE_PRATICIEN']);
+                $entityManager->persist($user);
+                $praticien->setUser($user);
+            }
+
+            $user->setEmail($email);
+            if ($plainPassword !== '') {
+                $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
             }
 
             /** @var UploadedFile|null $photoFile */
             $photoFile = $form->get('photo')->getData();
-
             if ($photoFile instanceof UploadedFile) {
-                $newFilename = $this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory);
-                $praticien->setPhoto($newFilename);
+                $praticien->setPhoto($this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory));
                 $this->removePhoto($oldPhoto, $filesystem, $praticiensDirectory);
             } else {
                 $praticien->setPhoto($oldPhoto);
@@ -151,21 +167,18 @@ final class PraticienController extends AbstractController
     ): Response {
         if ($this->isCsrfTokenValid('delete'.$praticien->getId(), $request->getPayload()->getString('_token'))) {
             $photo = $praticien->getPhoto();
+            $linkedUser = $praticien->getUser();
+
             $entityManager->remove($praticien);
+            if ($linkedUser instanceof User && !in_array('ROLE_ADMIN', $linkedUser->getRoles(), true)) {
+                $entityManager->remove($linkedUser);
+            }
             $entityManager->flush();
+
             $this->removePhoto($photo, $filesystem, $praticiensDirectory);
         }
 
         return $this->redirectToRoute('app_praticien_index', [], Response::HTTP_SEE_OTHER);
-    }
-
-    private function ensurePraticienRole(User $user): void
-    {
-        $roles = $user->getRoles();
-        if (!in_array('ROLE_PRATICIEN', $roles, true)) {
-            $roles[] = 'ROLE_PRATICIEN';
-            $user->setRoles(array_values(array_unique($roles)));
-        }
     }
 
     private function uploadPhoto(UploadedFile $photoFile, Filesystem $filesystem, string $directory): string

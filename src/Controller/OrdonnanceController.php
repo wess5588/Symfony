@@ -3,8 +3,11 @@
 namespace App\Controller;
 
 use App\Entity\Ordonnance;
+use App\Entity\Praticien;
+use App\Entity\User;
 use App\Form\OrdonnanceType;
 use App\Repository\OrdonnanceRepository;
+use App\Repository\PraticienRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +22,7 @@ final class OrdonnanceController extends AbstractController
     #[Route(name: 'app_ordonnance_index', methods: ['GET'])]
     public function index(OrdonnanceRepository $ordonnanceRepository): Response
     {
-        $ordonnances = $this->isGranted('ROLE_ADMIN')
+        $ordonnances = ($this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_PRATICIEN'))
             ? $ordonnanceRepository->findBy([], ['dateCreation' => 'DESC'])
             : $ordonnanceRepository->findBy(['patient' => $this->getUser()], ['dateCreation' => 'DESC']);
 
@@ -29,18 +32,30 @@ final class OrdonnanceController extends AbstractController
     }
 
     #[Route('/new', name: 'app_ordonnance_new', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_ADMIN')]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
-    {
+    #[IsGranted('ROLE_PRATICIEN')]
+    public function new(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        PraticienRepository $praticienRepository,
+    ): Response {
         $ordonnance = new Ordonnance();
         if ($ordonnance->getDateCreation() === null) {
             $ordonnance->setDateCreation(new \DateTime());
+        }
+
+        $currentPraticien = $this->resolveCurrentPraticien($praticienRepository);
+        if ($currentPraticien instanceof Praticien) {
+            $ordonnance->setPraticien($currentPraticien);
         }
 
         $form = $this->createForm(OrdonnanceType::class, $ordonnance);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if ($currentPraticien instanceof Praticien && !$this->isGranted('ROLE_ADMIN')) {
+                $ordonnance->setPraticien($currentPraticien);
+            }
+
             $entityManager->persist($ordonnance);
             $entityManager->flush();
 
@@ -56,7 +71,11 @@ final class OrdonnanceController extends AbstractController
     #[Route('/{id}', name: 'app_ordonnance_show', methods: ['GET'])]
     public function show(Ordonnance $ordonnance): Response
     {
-        if (!$this->isGranted('ROLE_ADMIN') && $ordonnance->getPatient() !== $this->getUser()) {
+        if (
+            !$this->isGranted('ROLE_ADMIN')
+            && !$this->isGranted('ROLE_PRATICIEN')
+            && $ordonnance->getPatient() !== $this->getUser()
+        ) {
             throw $this->createAccessDeniedException();
         }
 
@@ -66,7 +85,7 @@ final class OrdonnanceController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'app_ordonnance_edit', methods: ['GET', 'POST'])]
-    #[IsGranted('ROLE_ADMIN')]
+    #[IsGranted('ROLE_PRATICIEN')]
     public function edit(Request $request, Ordonnance $ordonnance, EntityManagerInterface $entityManager): Response
     {
         $form = $this->createForm(OrdonnanceType::class, $ordonnance);
@@ -94,5 +113,15 @@ final class OrdonnanceController extends AbstractController
         }
 
         return $this->redirectToRoute('app_ordonnance_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function resolveCurrentPraticien(PraticienRepository $praticienRepository): ?Praticien
+    {
+        $user = $this->getUser();
+        if (!$user instanceof User) {
+            return null;
+        }
+
+        return $praticienRepository->findOneBy(['user' => $user]);
     }
 }

@@ -27,6 +27,14 @@ class RendezVous
     #[ORM\JoinColumn(nullable: false)]
     private ?User $patient = null;
 
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Service $service = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true)]
+    private ?Praticien $praticien = null;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -76,6 +84,30 @@ class RendezVous
     public function setPatient(?User $patient): static
     {
         $this->patient = $patient;
+
+        return $this;
+    }
+
+    public function getService(): ?Service
+    {
+        return $this->service;
+    }
+
+    public function setService(?Service $service): static
+    {
+        $this->service = $service;
+
+        return $this;
+    }
+
+    public function getPraticien(): ?Praticien
+    {
+        return $this->praticien;
+    }
+
+    public function setPraticien(?Praticien $praticien): static
+    {
+        $this->praticien = $praticien;
 
         return $this;
     }

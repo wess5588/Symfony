@@ -1,0 +1,15 @@
+{{ form_start(form) }}
+    <div class="mb-3">
+        {{ form_row(form.service, {'attr': {'class': 'form-select'}}) }}
+    </div>
+    <div class="mb-3">
+        {{ form_row(form.praticien, {'attr': {'class': 'form-select'}}) }}
+    </div>
+    <div class="mb-3">
+        {{ form_row(form.dateHeure, {'attr': {'class': 'form-control'}}) }}
+    </div>
+    <div class="mb-3">
+        {{ form_row(form.motif, {'attr': {'class': 'form-control'}}) }}
+    </div>
+    <button class="btn btn-primary">{{ button_label|default('Save') }}</button>
+{{ form_end(form) }}

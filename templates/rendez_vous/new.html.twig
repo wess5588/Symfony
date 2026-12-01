@@ -1,0 +1,77 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}New RendezVous{% endblock %}
+
+{% block body %}
+    <h1>Create new RendezVous</h1>
+
+    {{ include('rendez_vous/_form.html.twig') }}
+
+    <a href="{{ path('app_rendez_vous_index') }}">back to list</a>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const serviceSelect = document.getElementById('rendez_vous_service');
+            const dateInput = document.getElementById('rendez_vous_dateHeure');
+            const praticienSelect = document.getElementById('rendez_vous_praticien');
+
+            if (!serviceSelect || !dateInput || !praticienSelect) {
+                return;
+            }
+
+            const setPlaceholder = (text, disabled = true) => {
+                praticienSelect.innerHTML = '';
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = text;
+                praticienSelect.appendChild(opt);
+                praticienSelect.disabled = disabled;
+            };
+
+            const refreshPraticiens = async () => {
+                const serviceId = serviceSelect.value;
+                const dateHeure = dateInput.value;
+
+                if (!serviceId || !dateHeure) {
+                    setPlaceholder('Select a service and date/time first', true);
+                    return;
+                }
+
+                setPlaceholder('Loading available practitioners...', true);
+
+                const url = new URL('{{ path('app_rendez_vous_available_praticiens') }}', window.location.origin);
+                url.searchParams.set('serviceId', serviceId);
+                url.searchParams.set('dateHeure', dateHeure);
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (!response.ok) {
+                        throw new Error('Network error');
+                    }
+
+                    const doctors = await response.json();
+                    if (!Array.isArray(doctors) || doctors.length === 0) {
+                        setPlaceholder('No practitioner available for this slot', true);
+                        return;
+                    }
+
+                    setPlaceholder('Choose an available practitioner', false);
+                    for (const doc of doctors) {
+                        const option = document.createElement('option');
+                        option.value = doc.id;
+                        option.textContent = doc.label;
+                        praticienSelect.appendChild(option);
+                    }
+                } catch (err) {
+                    setPlaceholder('Unable to load practitioners', true);
+                }
+            };
+
+            serviceSelect.addEventListener('change', refreshPraticiens);
+            dateInput.addEventListener('change', refreshPraticiens);
+            refreshPraticiens();
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}RendezVous index{% endblock %}
+
+{% block body %}
+    <h1>RendezVous</h1>
+
+    <h2>Already Booked Date &amp; Time Slots</h2>
+    {% if taken_slots is empty %}
+        <p>No time slots are currently booked. Any date and time is open.</p>
+    {% else %}
+        <ul>
+            {% for slot in taken_slots %}
+                <li>{{ slot }} (Booked)</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <h2>{% if is_granted('ROLE_ADMIN') %}All Appointments{% else %}My Appointments{% endif %}</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>DateHeure</th>
+                <th>Statut</th>
+                <th>Motif</th>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <th>Patient</th>
+                {% endif %}
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for rendez_vou in rendez_vouses %}
+            <tr>
+                <td>{{ rendez_vou.id }}</td>
+                <td>{{ rendez_vou.dateHeure ? rendez_vou.dateHeure|date('Y-m-d H:i') : '' }}</td>
+                <td>{{ rendez_vou.statut }}</td>
+                <td>{{ rendez_vou.motif }}</td>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <td>{{ rendez_vou.patient ? rendez_vou.patient.email : '' }}</td>
+                {% endif %}
+                <td>
+                    <a href="{{ path('app_rendez_vous_show', {'id': rendez_vou.id}) }}">show</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_rendez_vous_edit', {'id': rendez_vou.id}) }}">edit</a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="{{ is_granted('ROLE_ADMIN') ? 6 : 5 }}">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    <a href="{{ path('app_rendez_vous_new') }}">Book appointment</a>
+{% endblock %}

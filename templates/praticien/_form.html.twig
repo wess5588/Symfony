@@ -1,4 +1,8 @@
 {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Save') }}</button>
+    <div class="row g-3">
+        {% for field in [form.nom, form.prenom, form.specialite, form.telephone, form.email, form.plainPassword, form.photo] %}
+            <div class="col-md-6">{{ form_row(field, {'row_attr': {'class': 'mb-0'}, 'attr': {'class': field.vars.name == 'specialite' ? 'form-select' : 'form-control'}}) }}</div>
+        {% endfor %}
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button><a class="btn btn-outline-secondary" href="{{ path('app_praticien_index') }}">Annuler</a></div>
 {{ form_end(form) }}

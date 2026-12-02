@@ -3,49 +3,18 @@
 {% block title %}Praticien index{% endblock %}
 
 {% block body %}
-    <h1>Praticien index</h1>
-
-    <table class="table">
-        <thead>
-            <tr>
-                <th>Id</th>
-                <th>Nom</th>
-                <th>Prenom</th>
-                <th>Specialite</th>
-                <th>Telephone</th>
-                <th>Photo</th>
-                <th>actions</th>
-            </tr>
-        </thead>
-        <tbody>
+    <div class="mc-page-heading">
+        <div><span class="mc-eyebrow">Prime Care · Notre équipe</span><h1 class="mt-2">Rencontrez nos praticiens</h1><p class="text-secondary mb-0">Des professionnels à votre écoute, pour des soins adaptés.</p></div>
+        {% if is_granted('ROLE_ADMIN') %}<a class="btn btn-primary" href="{{ path('app_praticien_new') }}">Ajouter un praticien</a>{% endif %}
+    </div>
+    <div class="row g-4">
         {% for praticien in praticiens %}
-            <tr>
-                <td>{{ praticien.id }}</td>
-                <td>{{ praticien.nom }}</td>
-                <td>{{ praticien.prenom }}</td>
-                <td>{{ praticien.specialite }}</td>
-                <td>{{ praticien.telephone }}</td>
-                <td>
-                    {% if praticien.photo %}
-                        <img src="{{ asset('uploads/praticiens/' ~ praticien.photo) }}" alt="{{ praticien.nom }} {{ praticien.prenom }}" style="max-height: 120px;">
-                    {% endif %}
-                </td>
-                <td>
-                    <a href="{{ path('app_praticien_show', {'id': praticien.id}) }}">show</a>
-                    {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_praticien_edit', {'id': praticien.id}) }}">edit</a>
-                    {% endif %}
-                </td>
-            </tr>
+            <div class="col-sm-6 col-xl-4"><article class="mc-card">
+                <div class="p-4 pb-0 d-flex justify-content-between align-items-start"><span class="mc-soft-badge">{{ praticien.specialite }}</span>{% if praticien.photo %}<img class="mc-avatar" src="{{ asset('uploads/praticiens/' ~ praticien.photo) }}" alt="{{ praticien.nom }} {{ praticien.prenom }}">{% else %}<div class="mc-avatar d-grid place-items-center text-secondary">MC</div>{% endif %}</div>
+                <div class="p-4"><h2 class="h4 mb-1">Dr. {{ praticien.prenom }} {{ praticien.nom }}</h2><p class="text-secondary mb-3">{{ praticien.telephone }}</p><div class="d-flex gap-2"><a class="btn btn-primary btn-sm" href="{{ path('app_praticien_show', {'id': praticien.id}) }}">Voir le profil</a>{% if is_granted('ROLE_ADMIN') %}<a class="btn btn-outline-secondary btn-sm" href="{{ path('app_praticien_edit', {'id': praticien.id}) }}">Modifier</a>{% endif %}</div></div>
+            </article></div>
         {% else %}
-            <tr>
-                <td colspan="7">no records found</td>
-            </tr>
+            <div class="col-12"><div class="card p-5 text-center text-secondary">Aucun praticien n’est disponible pour le moment.</div></div>
         {% endfor %}
-        </tbody>
-    </table>
-
-    {% if is_granted('ROLE_ADMIN') %}
-        <a href="{{ path('app_praticien_new') }}">Create new</a>
-    {% endif %}
+    </div>
 {% endblock %}

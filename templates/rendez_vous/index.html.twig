@@ -1,33 +1,22 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}RendezVous index{% endblock %}
+{% block title %}Rendez-vous · Prime Care{% endblock %}
 
 {% block body %}
-    <h1>RendezVous</h1>
-
-    <h2>Already Booked Date &amp; Time Slots</h2>
-    {% if taken_slots is empty %}
-        <p>No time slots are currently booked. Any date and time is open.</p>
-    {% else %}
-        <ul>
-            {% for slot in taken_slots %}
-                <li>{{ slot }} (Booked)</li>
-            {% endfor %}
-        </ul>
-    {% endif %}
-
-    <h2>{% if is_granted('ROLE_ADMIN') %}All Appointments{% else %}My Appointments{% endif %}</h2>
+    <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Planning</span><h1 class="mt-2">{% if is_granted('ROLE_ADMIN') %}Tous les rendez-vous{% else %}Mes rendez-vous{% endif %}</h1><p class="text-secondary mb-0">Consultez vos consultations et leurs horaires.</p></div><a class="btn btn-primary" href="{{ path('app_rendez_vous_new') }}">Prendre rendez-vous</a></div>
+    <section class="mc-slots mb-4"><div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3"><div><span class="mc-eyebrow">Disponibilite</span><h2 class="h5 mt-1 mb-0">Créneaux déjà réservés</h2></div><span class="mc-soft-badge">{{ taken_slots|length }} créneau{{ taken_slots|length == 1 ? '' : 'x' }}</span></div>{% if taken_slots is empty %}<p class="text-secondary mb-0">Aucun créneau n’est réservé pour le moment.</p>{% else %}<div class="d-flex flex-wrap gap-2">{% for slot in taken_slots %}<span class="mc-slot">{{ slot }}</span>{% endfor %}</div>{% endif %}</section>
+    <div class="d-flex align-items-center justify-content-between mb-3"><h2 class="h4 mb-0">Historique</h2><span class="text-secondary small">{{ rendez_vouses|length }} rendez-vous</span></div>
     <table class="table">
         <thead>
             <tr>
-                <th>Id</th>
-                <th>DateHeure</th>
+                <th>#</th>
+                <th>Date et heure</th>
                 <th>Statut</th>
                 <th>Motif</th>
                 {% if is_granted('ROLE_ADMIN') %}
                     <th>Patient</th>
                 {% endif %}
-                <th>actions</th>
+                <th>Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -35,25 +24,24 @@
             <tr>
                 <td>{{ rendez_vou.id }}</td>
                 <td>{{ rendez_vou.dateHeure ? rendez_vou.dateHeure|date('Y-m-d H:i') : '' }}</td>
-                <td>{{ rendez_vou.statut }}</td>
-                <td>{{ rendez_vou.motif }}</td>
+                <td><span class="mc-status {{ rendez_vou.statut == 'annule' ? 'is-cancelled' : (rendez_vou.statut == 'confirme' ? 'is-confirmed' : '') }}">{{ rendez_vou.statut|replace({'_':' '})|capitalize }}</span></td>
+                <td>{{ rendez_vou.motif ?: '—' }}</td>
                 {% if is_granted('ROLE_ADMIN') %}
                     <td>{{ rendez_vou.patient ? rendez_vou.patient.email : '' }}</td>
                 {% endif %}
                 <td>
-                    <a href="{{ path('app_rendez_vous_show', {'id': rendez_vou.id}) }}">show</a>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('app_rendez_vous_show', {'id': rendez_vou.id}) }}">Détails</a>
                     {% if is_granted('ROLE_ADMIN') %}
-                        <a href="{{ path('app_rendez_vous_edit', {'id': rendez_vou.id}) }}">edit</a>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ path('app_rendez_vous_edit', {'id': rendez_vou.id}) }}">Modifier</a>
                     {% endif %}
                 </td>
             </tr>
         {% else %}
             <tr>
-                <td colspan="{{ is_granted('ROLE_ADMIN') ? 6 : 5 }}">no records found</td>
+                <td colspan="{{ is_granted('ROLE_ADMIN') ? 6 : 5 }}" class="text-center text-secondary py-5">Aucun rendez-vous pour le moment.</td>
             </tr>
         {% endfor %}
         </tbody>
     </table>
 
-    <a href="{{ path('app_rendez_vous_new') }}">Book appointment</a>
 {% endblock %}

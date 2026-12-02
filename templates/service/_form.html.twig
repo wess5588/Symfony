@@ -1,4 +1,4 @@
 {{ form_start(form) }}
-    {{ form_widget(form) }}
-    <button class="btn">{{ button_label|default('Save') }}</button>
+    <div class="row g-3">{% for field in [form.titre, form.description, form.prix, form.duree, form.image] %}<div class="{{ field.vars.name == 'description' ? 'col-12' : 'col-md-6' }}">{{ form_row(field, {'row_attr': {'class': 'mb-0'}, 'attr': {'class': field.vars.name == 'description' ? 'form-control mc-textarea' : 'form-control'}}) }}</div>{% endfor %}</div>
+    <div class="d-flex flex-wrap gap-2 mt-4"><button class="btn btn-primary">{{ button_label|default('Enregistrer') }}</button><a class="btn btn-outline-secondary" href="{{ path('app_service_index') }}">Annuler</a></div>
 {{ form_end(form) }}

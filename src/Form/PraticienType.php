@@ -3,10 +3,8 @@
 namespace App\Form;
 
 use App\Entity\Praticien;
-use App\Entity\Service;
-use App\Repository\ServiceRepository;
-use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
@@ -26,15 +24,17 @@ class PraticienType extends AbstractType
         $builder
             ->add('nom')
             ->add('prenom')
-            ->add('specialite', EntityType::class, [
-                'class' => Service::class,
-                'choice_label' => 'titre',
-                'placeholder' => 'Choisir une spécialité / un service',
-                'query_builder' => static fn (ServiceRepository $serviceRepository) => $serviceRepository
-                    ->createQueryBuilder('s')
-                    ->orderBy('s.titre', 'ASC'),
+            ->add('specialite', ChoiceType::class, [
+                'choices' => [
+                    'Pediatrie' => 'Pediatrie',
+                    'Cardiologie' => 'Cardiologie',
+                    'Dermatologie' => 'Dermatologie',
+                    'Medecine generale' => 'Medecine generale',
+                    'Gynecologie' => 'Gynecologie',
+                ],
+                'placeholder' => 'Choisir une specialite',
                 'constraints' => [
-                    new NotBlank(message: 'Veuillez sélectionner une spécialité.'),
+                    new NotBlank(message: 'Veuillez selectionner une specialite.'),
                 ],
             ])
             ->add('telephone')

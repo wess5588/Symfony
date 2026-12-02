@@ -1,13 +1,14 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Edit Ordonnance{% endblock %}
+{% block title %}Modifier l’ordonnance · Prime Care{% endblock %}
 
 {% block body %}
-    <h1>Edit Ordonnance</h1>
-
-    {{ include('ordonnance/_form.html.twig', {'button_label': 'Update'}) }}
-
-    <a href="{{ path('app_ordonnance_index') }}">back to list</a>
-
-    {{ include('ordonnance/_delete_form.html.twig') }}
+    <div class="pc-form-page">
+        <div class="mc-page-heading">
+            <div><span class="mc-eyebrow">Prime Care · Suivi médical</span><h1 class="mt-2">Modifier l’ordonnance</h1><p class="text-secondary mb-0">Mettez à jour la prescription du patient.</p></div>
+            <a class="btn btn-outline-secondary" href="{{ path('app_ordonnance_index') }}">Retour aux ordonnances</a>
+        </div>
+        {{ include('ordonnance/_form.html.twig', {'button_label': 'Enregistrer les modifications'}) }}
+        <div class="pc-delete-panel">{{ include('ordonnance/_delete_form.html.twig') }}</div>
+    </div>
 {% endblock %}

@@ -1,47 +1,43 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}New RendezVous{% endblock %}
+{% block title %}Nouveau rendez-vous · Prime Care{% endblock %}
 
 {% block body %}
-    <h1>Create new RendezVous</h1>
-
-    {{ include('rendez_vous/_form.html.twig') }}
-
-    <a href="{{ path('app_rendez_vous_index') }}">back to list</a>
+    <div class="pc-form-page">
+        <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Planning</span><h1 class="mt-2">Nouveau rendez-vous</h1><p class="text-secondary mb-0">Planifiez une consultation avec le patient.</p></div><a class="btn btn-outline-secondary" href="{{ path('app_rendez_vous_index') }}">Retour au planning</a></div>
+        {{ include('rendez_vous/_form.html.twig') }}
+    </div>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const serviceSelect = document.getElementById('rendez_vous_service');
-            const dateInput = document.getElementById('rendez_vous_dateHeure');
             const praticienSelect = document.getElementById('rendez_vous_praticien');
 
-            if (!serviceSelect || !dateInput || !praticienSelect) {
+            if (!serviceSelect || !praticienSelect) {
                 return;
             }
 
-            const setPlaceholder = (text, disabled = true) => {
+            const selectedPraticien = praticienSelect.value;
+            const setPlaceholder = (text) => {
                 praticienSelect.innerHTML = '';
                 const opt = document.createElement('option');
                 opt.value = '';
                 opt.textContent = text;
                 praticienSelect.appendChild(opt);
-                praticienSelect.disabled = disabled;
             };
 
-            const refreshPraticiens = async () => {
+            const refreshPraticiens = async (preserveSelection = false) => {
                 const serviceId = serviceSelect.value;
-                const dateHeure = dateInput.value;
 
-                if (!serviceId || !dateHeure) {
-                    setPlaceholder('Select a service and date/time first', true);
+                if (!serviceId) {
+                    setPlaceholder('Choose a service first');
                     return;
                 }
 
-                setPlaceholder('Loading available practitioners...', true);
+                setPlaceholder('Loading practitioners...');
 
                 const url = new URL('{{ path('app_rendez_vous_available_praticiens') }}', window.location.origin);
                 url.searchParams.set('serviceId', serviceId);
-                url.searchParams.set('dateHeure', dateHeure);
 
                 try {
                     const response = await fetch(url, {
@@ -53,25 +49,27 @@
 
                     const doctors = await response.json();
                     if (!Array.isArray(doctors) || doctors.length === 0) {
-                        setPlaceholder('No practitioner available for this slot', true);
+                        setPlaceholder('No practitioner found for this specialty');
                         return;
                     }
 
-                    setPlaceholder('Choose an available practitioner', false);
+                    setPlaceholder('Choose a practitioner');
                     for (const doc of doctors) {
                         const option = document.createElement('option');
                         option.value = doc.id;
                         option.textContent = doc.label;
+                        if (preserveSelection && String(doc.id) === selectedPraticien) {
+                            option.selected = true;
+                        }
                         praticienSelect.appendChild(option);
                     }
                 } catch (err) {
-                    setPlaceholder('Unable to load practitioners', true);
+                    setPlaceholder('Unable to load practitioners. Refresh and try again.');
                 }
             };
 
-            serviceSelect.addEventListener('change', refreshPraticiens);
-            dateInput.addEventListener('change', refreshPraticiens);
-            refreshPraticiens();
+            serviceSelect.addEventListener('change', () => refreshPraticiens(false));
+            refreshPraticiens(true);
         });
     </script>
 {% endblock %}

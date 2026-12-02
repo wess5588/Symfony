@@ -14,3 +14,8 @@ app_home:
     path: /
     controller: App\Controller\HomeController::index
     methods: [GET]
+
+app_dashboard:
+    path: /dashboard
+    controller: App\Controller\HomeController::dashboard
+    methods: [GET]

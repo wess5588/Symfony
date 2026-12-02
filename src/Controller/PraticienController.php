@@ -184,8 +184,11 @@ final class PraticienController extends AbstractController
     private function uploadPhoto(UploadedFile $photoFile, Filesystem $filesystem, string $directory): string
     {
         $filesystem->mkdir($directory);
-        $extension = $photoFile->guessExtension() ?: 'bin';
-        $filename = uniqid('praticien_', true).'.'.$extension;
+        $extension = $photoFile->guessExtension();
+        if (!in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            throw new FileException('Unsupported image type.');
+        }
+        $filename = bin2hex(random_bytes(16)).'.'.$extension;
 
         try {
             $photoFile->move($directory, $filename);

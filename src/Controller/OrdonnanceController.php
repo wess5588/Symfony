@@ -20,11 +20,18 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class OrdonnanceController extends AbstractController
 {
     #[Route(name: 'app_ordonnance_index', methods: ['GET'])]
-    public function index(OrdonnanceRepository $ordonnanceRepository): Response
+    public function index(OrdonnanceRepository $ordonnanceRepository, PraticienRepository $praticienRepository): Response
     {
-        $ordonnances = ($this->isGranted('ROLE_ADMIN') || $this->isGranted('ROLE_PRATICIEN'))
-            ? $ordonnanceRepository->findBy([], ['dateCreation' => 'DESC'])
-            : $ordonnanceRepository->findBy(['patient' => $this->getUser()], ['dateCreation' => 'DESC']);
+        if ($this->isGranted('ROLE_ADMIN')) {
+            $ordonnances = $ordonnanceRepository->findBy([], ['dateCreation' => 'DESC']);
+        } elseif ($this->isGranted('ROLE_PRATICIEN')) {
+            $praticien = $praticienRepository->findOneBy(['user' => $this->getUser()]);
+            $ordonnances = $praticien
+                ? $ordonnanceRepository->findBy(['praticien' => $praticien], ['dateCreation' => 'DESC'])
+                : [];
+        } else {
+            $ordonnances = $ordonnanceRepository->findBy(['patient' => $this->getUser()], ['dateCreation' => 'DESC']);
+        }
 
         return $this->render('ordonnance/index.html.twig', [
             'ordonnances' => $ordonnances,
@@ -71,11 +78,12 @@ final class OrdonnanceController extends AbstractController
     #[Route('/{id}', name: 'app_ordonnance_show', methods: ['GET'])]
     public function show(Ordonnance $ordonnance): Response
     {
-        if (
-            !$this->isGranted('ROLE_ADMIN')
-            && !$this->isGranted('ROLE_PRATICIEN')
-            && $ordonnance->getPatient() !== $this->getUser()
-        ) {
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isPractitionerForRecord = $this->isGranted('ROLE_PRATICIEN')
+            && $ordonnance->getPraticien()?->getUser() === $this->getUser();
+        $isPatientForRecord = $ordonnance->getPatient() === $this->getUser();
+
+        if (!$isAdmin && !$isPractitionerForRecord && !$isPatientForRecord) {
             throw $this->createAccessDeniedException();
         }
 
@@ -86,12 +94,27 @@ final class OrdonnanceController extends AbstractController
 
     #[Route('/{id}/edit', name: 'app_ordonnance_edit', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_PRATICIEN')]
-    public function edit(Request $request, Ordonnance $ordonnance, EntityManagerInterface $entityManager): Response
+    public function edit(
+        Request $request,
+        Ordonnance $ordonnance,
+        EntityManagerInterface $entityManager,
+        PraticienRepository $praticienRepository,
+    ): Response
     {
+        if (!$this->isGranted('ROLE_ADMIN') && $ordonnance->getPraticien()?->getUser() !== $this->getUser()) {
+            throw $this->createAccessDeniedException();
+        }
+
         $form = $this->createForm(OrdonnanceType::class, $ordonnance);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            if (!$this->isGranted('ROLE_ADMIN')) {
+                $currentPraticien = $praticienRepository->findOneBy(['user' => $this->getUser()]);
+                if (!$currentPraticien || $ordonnance->getPraticien() !== $currentPraticien) {
+                    throw $this->createAccessDeniedException();
+                }
+            }
             $entityManager->flush();
 
             return $this->redirectToRoute('app_ordonnance_index', [], Response::HTTP_SEE_OTHER);

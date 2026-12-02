@@ -11,6 +11,7 @@ use App\Repository\PraticienRepository;
 use App\Repository\RendezVousRepository;
 use App\Repository\ServiceRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\DBAL\LockMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -24,16 +25,27 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class RendezVousController extends AbstractController
 {
     #[Route(name: 'app_rendez_vous_index', methods: ['GET'])]
-    public function index(RendezVousRepository $rendezVousRepository): Response
+    public function index(
+        RendezVousRepository $rendezVousRepository,
+        PraticienRepository $praticienRepository,
+    ): Response
     {
-        $isAdmin = $this->isGranted('ROLE_ADMIN');
         $user = $this->getUser();
 
-        $rendezVouses = $isAdmin
-            ? $rendezVousRepository->findAll()
-            : $rendezVousRepository->findBy(['patient' => $user], ['dateHeure' => 'ASC']);
+        if ($this->isGranted('ROLE_ADMIN')) {
+            $rendezVouses = $rendezVousRepository->findBy([], ['dateHeure' => 'ASC']);
+        } elseif ($this->isGranted('ROLE_PRATICIEN')) {
+            $praticien = $praticienRepository->findOneBy(['user' => $user]);
+            $rendezVouses = $praticien
+                ? $rendezVousRepository->findBy(['praticien' => $praticien], ['dateHeure' => 'ASC'])
+                : [];
+        } else {
+            $rendezVouses = $rendezVousRepository->findBy(['patient' => $user], ['dateHeure' => 'ASC']);
+        }
 
-        $allAppointments = $rendezVousRepository->findAll();
+        $allAppointments = $this->isGranted('ROLE_ADMIN')
+            ? $rendezVousRepository->findAll()
+            : $rendezVouses;
         $takenSlots = [];
         foreach ($allAppointments as $item) {
             if ($item->getStatut() !== 'annule' && $item->getDateHeure() !== null) {
@@ -57,9 +69,7 @@ final class RendezVousController extends AbstractController
         RendezVousRepository $rendezVousRepository
     ): JsonResponse {
         $serviceId = $request->query->getInt('serviceId');
-        $dateHeureRaw = (string) $request->query->get('dateHeure', '');
-
-        if ($serviceId <= 0 || $dateHeureRaw === '') {
+        if ($serviceId <= 0) {
             return $this->json([]);
         }
 
@@ -68,29 +78,11 @@ final class RendezVousController extends AbstractController
             return $this->json([]);
         }
 
-        $requestedStart = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i', $dateHeureRaw)
-            ?: \DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s', $dateHeureRaw);
-
-        if (!$requestedStart instanceof \DateTimeImmutable) {
-            return $this->json([]);
-        }
-
-        $durationMinutes = $service->getDuree() ?? 30;
-        $requestedEnd = $requestedStart->modify(sprintf('+%d minutes', $durationMinutes));
-
         $matchingPraticiens = $this->findPraticiensForService($praticienRepository, $service);
-
-        $available = [];
-        foreach ($matchingPraticiens as $praticien) {
-            if (!$this->isPraticienBusy($rendezVousRepository, $praticien, $requestedStart, $requestedEnd)) {
-                $available[] = [
-                    'id' => $praticien->getId(),
-                    'label' => sprintf('Dr. %s %s', $praticien->getNom(), $praticien->getPrenom()),
-                ];
-            }
-        }
-
-        return $this->json($available);
+        return $this->json(array_map(static fn (Praticien $praticien): array => [
+            'id' => $praticien->getId(),
+            'label' => sprintf('Dr. %s %s', $praticien->getNom(), $praticien->getPrenom()),
+        ], $matchingPraticiens));
     }
 
     #[Route('/new', name: 'app_rendez_vous_new', methods: ['GET', 'POST'])]
@@ -98,24 +90,37 @@ final class RendezVousController extends AbstractController
         Request $request,
         EntityManagerInterface $entityManager,
         RendezVousRepository $rendezVousRepository,
+        PraticienRepository $praticienRepository,
     ): Response {
         $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isPraticien = $this->isGranted('ROLE_PRATICIEN') && !$isAdmin;
         /** @var User $currentUser */
         $currentUser = $this->getUser();
 
         $rendezVou = new RendezVous();
-        if (!$isAdmin) {
+        $currentPraticien = $isPraticien ? $praticienRepository->findOneBy(['user' => $currentUser]) : null;
+        if ($isPraticien && !$currentPraticien instanceof Praticien) {
+            throw $this->createAccessDeniedException('This account is not linked to a practitioner profile.');
+        }
+        if ($isPraticien) {
+            $rendezVou->setPraticien($currentPraticien);
+            $rendezVou->setStatut('en_attente');
+        } elseif (!$isAdmin) {
             $rendezVou->setPatient($currentUser);
             $rendezVou->setStatut('en_attente');
         }
 
         $form = $this->createForm(RendezVousType::class, $rendezVou, [
             'is_admin' => $isAdmin,
+            'is_praticien' => $isPraticien,
         ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            if (!$isAdmin || $rendezVou->getPatient() === null) {
+            if ($isPraticien) {
+                $rendezVou->setPraticien($currentPraticien);
+            }
+            if (!$isAdmin && !$isPraticien || $rendezVou->getPatient() === null) {
                 $rendezVou->setPatient($currentUser);
             }
             if (!$isAdmin || $rendezVou->getStatut() === null || $rendezVou->getStatut() === '') {
@@ -126,7 +131,16 @@ final class RendezVousController extends AbstractController
             $selectedPraticien = method_exists($rendezVou, 'getPraticien') ? $rendezVou->getPraticien() : null;
             $selectedService = method_exists($rendezVou, 'getService') ? $rendezVou->getService() : null;
 
-            if ($selectedDate !== null && $selectedPraticien instanceof Praticien) {
+            if (!$isAdmin && $selectedDate !== null && $selectedDate <= new \DateTime()) {
+                $form->get('dateHeure')->addError(new FormError('Choisissez une date et une heure dans le futur.'));
+            }
+
+            if ($selectedPraticien instanceof Praticien && $selectedService instanceof Service
+                && !$this->isPraticienForService($praticienRepository, $selectedPraticien, $selectedService)) {
+                $form->get('praticien')->addError(new FormError('Ce praticien ne propose pas le service sélectionné.'));
+            }
+
+            if ($rendezVou->getStatut() !== 'annule' && $selectedDate !== null && $selectedPraticien instanceof Praticien) {
                 $start = \DateTimeImmutable::createFromInterface($selectedDate);
                 $duration = ($selectedService instanceof Service && $selectedService->getDuree() !== null)
                     ? $selectedService->getDuree()
@@ -139,10 +153,41 @@ final class RendezVousController extends AbstractController
             }
 
             if ($form->isValid()) {
-                $entityManager->persist($rendezVou);
-                $entityManager->flush();
+                $bookingConflict = false;
+                $entityManager->wrapInTransaction(function (EntityManagerInterface $manager) use (
+                    $rendezVou,
+                    $selectedDate,
+                    $selectedPraticien,
+                    $selectedService,
+                    $rendezVousRepository,
+                    &$bookingConflict,
+                ): void {
+                    if ($selectedDate !== null && $selectedPraticien instanceof Praticien) {
+                        $manager->lock($selectedPraticien, LockMode::PESSIMISTIC_WRITE);
+                        $start = \DateTimeImmutable::createFromInterface($selectedDate);
+                        $duration = $selectedService instanceof Service && $selectedService->getDuree() > 0
+                            ? $selectedService->getDuree()
+                            : 30;
+                        if ($this->isPraticienBusy(
+                            $rendezVousRepository,
+                            $selectedPraticien,
+                            $start,
+                            $start->modify(sprintf('+%d minutes', $duration)),
+                        )) {
+                            $bookingConflict = true;
+                            return;
+                        }
+                    }
 
-                return $this->redirectToRoute('app_rendez_vous_index', [], Response::HTTP_SEE_OTHER);
+                    $manager->persist($rendezVou);
+                });
+
+                if ($bookingConflict) {
+                    $form->get('praticien')->addError(new FormError('Ce praticien vient d’être réservé à cet horaire. Choisissez un autre créneau.'));
+                } else {
+                    return $this->redirectToRoute('app_rendez_vous_index', [], Response::HTTP_SEE_OTHER);
+                }
+
             }
         }
 
@@ -153,9 +198,16 @@ final class RendezVousController extends AbstractController
     }
 
     #[Route('/{id}', name: 'app_rendez_vous_show', methods: ['GET'])]
-    public function show(RendezVous $rendezVou): Response
+    public function show(RendezVous $rendezVou, PraticienRepository $praticienRepository): Response
     {
-        if (!$this->isGranted('ROLE_ADMIN') && $rendezVou->getPatient() !== $this->getUser()) {
+        $isAdmin = $this->isGranted('ROLE_ADMIN');
+        $isPatientForRecord = $rendezVou->getPatient() === $this->getUser();
+        $praticien = $this->isGranted('ROLE_PRATICIEN')
+            ? $praticienRepository->findOneBy(['user' => $this->getUser()])
+            : null;
+        $isPractitionerForRecord = $praticien !== null && $rendezVou->getPraticien() === $praticien;
+
+        if (!$isAdmin && !$isPatientForRecord && !$isPractitionerForRecord) {
             throw $this->createAccessDeniedException();
         }
 
@@ -166,7 +218,12 @@ final class RendezVousController extends AbstractController
 
     #[Route('/{id}/edit', name: 'app_rendez_vous_edit', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function edit(Request $request, RendezVous $rendezVou, EntityManagerInterface $entityManager): Response
+    public function edit(
+        Request $request,
+        RendezVous $rendezVou,
+        EntityManagerInterface $entityManager,
+        PraticienRepository $praticienRepository,
+    ): Response
     {
         $form = $this->createForm(RendezVousType::class, $rendezVou, [
             'is_admin' => true,
@@ -174,9 +231,35 @@ final class RendezVousController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $entityManager->flush();
+            $selectedDate = $rendezVou->getDateHeure();
+            $selectedPraticien = $rendezVou->getPraticien();
+            $selectedService = $rendezVou->getService();
 
-            return $this->redirectToRoute('app_rendez_vous_index', [], Response::HTTP_SEE_OTHER);
+            if ($rendezVou->getStatut() !== 'annule'
+                && $selectedPraticien instanceof Praticien
+                && $selectedService instanceof Service
+                && !$this->isPraticienForService($praticienRepository, $selectedPraticien, $selectedService)) {
+                $form->get('praticien')->addError(new FormError('Ce praticien ne propose pas le service sélectionné.'));
+            }
+
+            if ($rendezVou->getStatut() !== 'annule'
+                && $selectedDate !== null
+                && $selectedPraticien instanceof Praticien
+                && $this->isPraticienBusy(
+                    $entityManager->getRepository(RendezVous::class),
+                    $selectedPraticien,
+                    \DateTimeImmutable::createFromInterface($selectedDate),
+                    \DateTimeImmutable::createFromInterface($selectedDate)->modify(sprintf('+%d minutes', $selectedService?->getDuree() ?? 30)),
+                    $rendezVou,
+                )) {
+                $form->get('praticien')->addError(new FormError('Ce praticien a déjà un rendez-vous à cet horaire.'));
+            }
+
+            if ($form->isValid()) {
+                $entityManager->flush();
+
+                return $this->redirectToRoute('app_rendez_vous_index', [], Response::HTTP_SEE_OTHER);
+            }
         }
 
         return $this->render('rendez_vous/edit.html.twig', [
@@ -209,9 +292,11 @@ final class RendezVousController extends AbstractController
             $qb->andWhere('p.specialite = :service')
                 ->setParameter('service', $service);
         } elseif ($metadata->hasField('specialite')) {
-            $qb->andWhere('p.specialite = :titre OR p.specialite = :id')
-                ->setParameter('titre', (string) $service->getTitre())
-                ->setParameter('id', (string) $service->getId());
+            $serviceSpeciality = $this->normalizeSpeciality((string) $service->getTitre());
+            return array_values(array_filter(
+                $praticienRepository->findBy([], ['nom' => 'ASC']),
+                fn (Praticien $praticien): bool => $this->normalizeSpeciality((string) $praticien->getSpecialite()) === $serviceSpeciality,
+            ));
         }
 
         return $qb->orderBy('p.nom', 'ASC')
@@ -219,31 +304,46 @@ final class RendezVousController extends AbstractController
             ->getResult();
     }
 
+    private function normalizeSpeciality(string $value): string
+    {
+        $ascii = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value) ?: $value;
+        return strtolower(preg_replace('/[^a-z0-9]/i', '', $ascii) ?? '');
+    }
+
+    private function isPraticienForService(
+        PraticienRepository $praticienRepository,
+        Praticien $praticien,
+        Service $service,
+    ): bool {
+        return in_array($praticien, $this->findPraticiensForService($praticienRepository, $service), true);
+    }
+
     private function isPraticienBusy(
         RendezVousRepository $rendezVousRepository,
         Praticien $praticien,
         \DateTimeImmutable $requestedStart,
-        \DateTimeImmutable $requestedEnd
+        \DateTimeImmutable $requestedEnd,
+        ?RendezVous $ignoreAppointment = null,
     ): bool {
         if (!method_exists(RendezVous::class, 'getPraticien')) {
             return false;
         }
 
-        $dayStart = $requestedStart->setTime(0, 0, 0);
-        $dayEnd = $requestedStart->setTime(23, 59, 59);
-
         $appointments = $rendezVousRepository->createQueryBuilder('r')
             ->andWhere('r.praticien = :praticien')
-            ->andWhere('r.dateHeure BETWEEN :dayStart AND :dayEnd')
-            ->andWhere('r.statut != :cancelled OR r.statut IS NULL')
+            ->andWhere('r.dateHeure < :requestedEnd')
+            ->andWhere('(r.statut != :cancelled OR r.statut IS NULL)')
             ->setParameter('praticien', $praticien)
-            ->setParameter('dayStart', $dayStart)
-            ->setParameter('dayEnd', $dayEnd)
+            ->setParameter('requestedEnd', $requestedEnd)
             ->setParameter('cancelled', 'annule')
             ->getQuery()
             ->getResult();
 
         foreach ($appointments as $existing) {
+            if ($ignoreAppointment !== null && $existing->getId() === $ignoreAppointment->getId()) {
+                continue;
+            }
+
             $existingDate = $existing->getDateHeure();
             if ($existingDate === null) {
                 continue;

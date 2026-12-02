@@ -11,7 +11,7 @@ use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\Email;
-use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
 
@@ -26,11 +26,16 @@ class PraticienType extends AbstractType
             ->add('prenom')
             ->add('specialite', ChoiceType::class, [
                 'choices' => [
-                    'Pediatrie' => 'Pediatrie',
+                    'Pédiatrie' => 'Pediatrie',
                     'Cardiologie' => 'Cardiologie',
                     'Dermatologie' => 'Dermatologie',
-                    'Medecine generale' => 'Medecine generale',
-                    'Gynecologie' => 'Gynecologie',
+                    'Gynécologie' => 'Gynecologie',
+                    'Médecine générale' => 'Medecine generale',
+                    'Neurologie' => 'Neurologie',
+                    'Ophtalmologie' => 'Ophtalmologie',
+                    'ORL' => 'ORL',
+                    'Orthopédie' => 'Orthopedie',
+                    'Psychiatrie' => 'Psychiatrie',
                 ],
                 'placeholder' => 'Choisir une specialite',
                 'constraints' => [
@@ -70,8 +75,9 @@ class PraticienType extends AbstractType
                 'mapped' => false,
                 'required' => false,
                 'constraints' => [
-                    new File(
+                    new Image(
                         maxSize: '5M',
+                        detectCorrupted: true,
                         mimeTypes: [
                             'image/jpeg',
                             'image/png',

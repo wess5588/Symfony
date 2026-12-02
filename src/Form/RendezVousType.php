@@ -8,6 +8,7 @@ use App\Entity\Service;
 use App\Entity\User;
 use App\Repository\PraticienRepository;
 use App\Repository\ServiceRepository;
+use App\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -46,6 +47,7 @@ class RendezVousType extends AbstractType
                     $praticien->getPrenom()
                 ),
                 'placeholder' => 'Choisir un praticien',
+                'disabled' => $options['is_praticien'],
                 'query_builder' => static fn (PraticienRepository $repo) => $repo
                     ->createQueryBuilder('p')
                     ->orderBy('p.nom', 'ASC'),
@@ -68,11 +70,24 @@ class RendezVousType extends AbstractType
                         'Annule' => 'annule',
                     ],
                 ])
-                ->add('patient', EntityType::class, [
-                    'class' => User::class,
-                    'choice_label' => 'email',
-                ])
             ;
+        }
+
+        if ($options['is_admin'] || $options['is_praticien']) {
+            $patientOptions = [
+                'class' => User::class,
+                'choice_label' => static fn (User $user): string => sprintf('%s %s · %s', $user->getPrenom(), $user->getNom(), $user->getEmail()),
+                'placeholder' => 'Sélectionner un patient',
+            ];
+            if ($options['is_praticien']) {
+                $patientOptions['query_builder'] = static fn (UserRepository $repo) => $repo->createQueryBuilder('u')
+                    ->andWhere('u.roles NOT LIKE :praticien')
+                    ->andWhere('u.roles NOT LIKE :admin')
+                    ->setParameter('praticien', '%"ROLE_PRATICIEN"%')
+                    ->setParameter('admin', '%"ROLE_ADMIN"%')
+                    ->orderBy('u.nom', 'ASC');
+            }
+            $builder->add('patient', EntityType::class, $patientOptions);
         }
     }
 
@@ -81,6 +96,7 @@ class RendezVousType extends AbstractType
         $resolver->setDefaults([
             'data_class' => RendezVous::class,
             'is_admin' => false,
+            'is_praticien' => false,
         ]);
     }
 }

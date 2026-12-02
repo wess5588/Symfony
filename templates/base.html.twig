@@ -36,6 +36,9 @@
                     <div class="collapse navbar-collapse" id="praticienNavbar">
                         <ul class="navbar-nav me-auto align-items-lg-center gap-lg-2">
                             <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_dashboard') }}">Espace praticien</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link text-dark" href="{{ path('app_ordonnance_index') }}">Ordonnances</a>
                             </li>
                             <li class="nav-item">
@@ -49,11 +52,11 @@
                             </li>
                         </ul>
 
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+                        <div class="d-flex flex-nowrap align-items-center gap-2 mt-3 mt-lg-0 nav-actions">
                             <a href="{{ path('app_ordonnance_new') }}" class="btn btn-primary btn-sm">
                                 Nouvelle ordonnance
                             </a>
-                            <span class="text-secondary small px-1">{{ app.user.userIdentifier }}</span>
+                            <span class="text-secondary small px-1 nav-user">{{ app.user.userIdentifier }}</span>
                             <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-sm">
                                 Déconnexion
                             </a>
@@ -82,25 +85,30 @@
                             </li>
 
                             {% if is_granted('ROLE_USER') %}
+                                {% if not is_granted('ROLE_ADMIN') %}
+                                    <li class="nav-item"><a class="nav-link text-dark" href="{{ path('app_dashboard') }}">{{ is_granted('ROLE_PRATICIEN') ? 'Espace praticien' : 'Mon espace' }}</a></li>
+                                {% endif %}
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" href="{{ path('app_rendez_vous_index') }}">
-                                        {{ is_granted('ROLE_ADMIN') ? 'Rendez-vous' : 'Mes rendez-vous' }}
+                                        {{ is_granted('ROLE_ADMIN') or is_granted('ROLE_PRATICIEN') ? 'Rendez-vous' : 'Mes rendez-vous' }}
                                     </a>
                                 </li>
                                 <li class="nav-item">
                                     <a class="nav-link text-dark" href="{{ path('app_ordonnance_index') }}">
-                                        {{ is_granted('ROLE_ADMIN') ? 'Ordonnances' : 'Mes ordonnances' }}
+                                        {{ is_granted('ROLE_ADMIN') or is_granted('ROLE_PRATICIEN') ? 'Ordonnances' : 'Mes ordonnances' }}
                                     </a>
                                 </li>
                             {% endif %}
                         </ul>
 
-                        <div class="d-flex flex-wrap align-items-center gap-2 mt-3 mt-lg-0">
+                        <div class="d-flex flex-nowrap align-items-center gap-2 mt-3 mt-lg-0 nav-actions">
                             {% if is_granted('ROLE_USER') %}
-                                <a href="{{ path('app_rendez_vous_new') }}" class="btn btn-primary btn-sm">
-                                    Prendre rendez-vous
-                                </a>
-                                <span class="text-secondary small px-1">{{ app.user.userIdentifier }}</span>
+                                {% if not is_granted('ROLE_PRATICIEN') and not is_granted('ROLE_ADMIN') %}
+                                    <a href="{{ path('app_rendez_vous_new') }}" class="btn btn-primary btn-sm">Prendre rendez-vous</a>
+                                {% elseif is_granted('ROLE_PRATICIEN') %}
+                                    <a href="{{ path('app_ordonnance_new') }}" class="btn btn-primary btn-sm">Nouvelle ordonnance</a>
+                                {% endif %}
+                                <span class="text-secondary small px-1 nav-user">{{ app.user.userIdentifier }}</span>
                                 <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-sm">
                                     Déconnexion
                                 </a>

@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier le praticien · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Équipe médicale</span><h1 class="mt-2">Modifier le praticien</h1><p class="text-secondary mb-0">Mettez à jour les informations du profil professionnel.</p></div><a class="btn btn-outline-secondary" href="{{ path('app_praticien_index') }}">Retour aux praticiens</a></div>
+    <div class="mc-edit-layout"><section class="mc-edit-panel"><div class="mc-panel-heading"><div class="mc-panel-icon">✚</div><div><h2 class="h5 mb-1">Informations du profil</h2><p class="text-secondary small mb-0">Les champs marqués sont requis.</p></div></div>{{ include('praticien/_form.html.twig', {'button_label': 'Enregistrer les modifications'}) }}</section><aside class="mc-danger-panel"><div><span class="mc-eyebrow">Zone sensible</span><h2 class="h5 mt-2">Supprimer ce profil</h2><p class="text-secondary small">Cette action retire le praticien de la liste.</p></div>{{ include('praticien/_delete_form.html.twig') }}</aside></div>
+{% endblock %}

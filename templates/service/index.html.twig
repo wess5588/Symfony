@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Services · Prime Care{% endblock %}
+
+{% block body %}
+    {% set serviceLogos = {
+        'Cardiologie': 'cardiologie.jpg',
+        'Gynécologie': 'gynecologie.jpg',
+        'Médecine générale': 'medecine-generale.jpg',
+        'Neurologie': 'neurologie.jpg',
+        'Ophtalmologie': 'ophtalmologie.jpg',
+        'ORL': 'orl.jpg',
+        'Orthopédie': 'orthopedie.jpg',
+        'Pédiatrie': 'pediatrie.jpg',
+        'Psychiatrie': 'psychiatrie.jpg'
+    } %}
+    <div class="mc-page-heading">
+        <div><span class="mc-eyebrow">Prime Care · Soins</span><h1 class="mt-2">Nos services médicaux</h1><p class="text-secondary mb-0">Choisissez le soin qui vous convient et prenez rendez-vous.</p></div>
+        {% if is_granted('ROLE_ADMIN') %}<a class="btn btn-primary" href="{{ path('app_service_new') }}">Ajouter un service</a>{% endif %}
+    </div>
+    <div class="row g-4">
+        {% for service in services %}
+            <div class="col-md-6 col-xl-4"><article class="mc-card">
+                {% set serviceLogo = serviceLogos[service.titre] ?? null %}
+                {% if serviceLogo %}<img class="mc-card-image service-logo" src="{{ asset('uploads/services/' ~ serviceLogo) }}" alt="{{ service.titre }}">{% elseif service.image %}<img class="mc-card-image" src="{{ asset('uploads/services/' ~ service.image) }}" alt="{{ service.titre }}">{% else %}<div class="mc-card-image d-grid place-items-center"><span class="mc-soft-badge">Service médical</span></div>{% endif %}
+                <div class="p-4"><span class="mc-eyebrow">{{ service.duree }} min{% if service.prix is not null %} · {{ service.prix }} TND{% endif %}</span><h2 class="h4 mt-2">{{ service.titre }}</h2><p class="text-secondary">{{ service.description|default('Soins adaptés à vos besoins, assurés par notre équipe médicale.')|length > 130 ? service.description|slice(0, 130) ~ '…' : service.description|default('Soins adaptés à vos besoins, assurés par notre équipe médicale.') }}</p><div class="d-flex gap-2"><a class="btn btn-primary btn-sm" href="{{ path('app_service_show', {'id': service.id}) }}">Découvrir</a>{% if is_granted('ROLE_ADMIN') %}<a class="btn btn-outline-secondary btn-sm" href="{{ path('app_service_edit', {'id': service.id}) }}">Modifier</a>{% endif %}</div></div>
+            </article></div>
+        {% else %}
+            <div class="col-12"><div class="card p-5 text-center text-secondary">Aucun service n’est disponible pour le moment.</div></div>
+        {% endfor %}
+    </div>
+{% endblock %}

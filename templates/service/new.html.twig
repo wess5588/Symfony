@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau service · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Catalogue</span><h1 class="mt-2">Ajouter un service</h1><p class="text-secondary mb-0">Créez une nouvelle prestation dans le catalogue.</p></div><a class="btn btn-outline-secondary" href="{{ path('app_service_index') }}">Retour aux services</a></div>
+    <section class="mc-edit-panel"><div class="mc-panel-heading"><div class="mc-panel-icon">✚</div><div><h2 class="h5 mb-1">Informations du service</h2><p class="text-secondary small mb-0">Renseignez les détails de la prestation.</p></div></div>{{ include('service/_form.html.twig', {'button_label': 'Créer le service'}) }}</section>
+{% endblock %}

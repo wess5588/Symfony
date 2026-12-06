@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ordonnances · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Suivi médical</span><h1 class="mt-2">Ordonnances</h1><p class="text-secondary mb-0">Retrouvez les prescriptions et consignes de votre praticien.</p></div>{% if is_granted('ROLE_ADMIN') %}<a class="btn btn-primary" href="{{ path('app_ordonnance_new') }}">Nouvelle ordonnance</a>{% endif %}</div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Titre</th>
+                <th>Contenu</th>
+                <th>Date de création</th>
+                <th>Praticien</th>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <th>Patient</th>
+                {% endif %}
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for ordonnance in ordonnances %}
+            <tr>
+                <td>{{ ordonnance.id }}</td>
+                <td>{{ ordonnance.titre }}</td>
+                <td class="mc-prescription-content">{{ ordonnance.contenu }}</td>
+                <td>{{ ordonnance.dateCreation ? ordonnance.dateCreation|date('d/m/Y H:i') : '' }}</td>
+                <td>{{ ordonnance.praticien ? 'Dr. ' ~ ordonnance.praticien.prenom ~ ' ' ~ ordonnance.praticien.nom : '—' }}</td>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <td>{{ ordonnance.patient ? ordonnance.patient.email : '' }}</td>
+                {% endif %}
+                <td>
+                    <a class="btn btn-sm btn-outline-secondary" href="{{ path('app_ordonnance_show', {'id': ordonnance.id}) }}">Détails</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a class="btn btn-sm btn-outline-primary" href="{{ path('app_ordonnance_edit', {'id': ordonnance.id}) }}">Modifier</a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="{{ is_granted('ROLE_ADMIN') ? 7 : 6 }}" class="text-center text-secondary py-5">Aucune ordonnance disponible.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+{% endblock %}

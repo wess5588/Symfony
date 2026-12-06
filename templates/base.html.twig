@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Prime Care{% endblock %}</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>⚫️</text><text y=%221.3em%22 x=%220.2em%22 font-size=%2276%22 fill=%22%23fff%22>sf</text></svg>">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        {% block stylesheets %}
+        {% endblock %}
+
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+            <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+        {% endblock %}
+
+        {% set frankenphp_hot_reload = app.request.server.get('FRANKENPHP_HOT_RELOAD') %}
+        {% if frankenphp_hot_reload %}
+        <meta name="frankenphp-hot-reload:url" content="{{ frankenphp_hot_reload }}">
+        <script src="https://cdn.jsdelivr.net/npm/idiomorph"></script>
+        <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
+        {% endif %}
+    </head>
+    <body class="bg-light text-dark">
+        {% if is_granted('ROLE_PRATICIEN') and not is_granted('ROLE_ADMIN') %}
+            <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4">
+                <div class="container">
+                    <a class="navbar-brand fw-semibold text-dark" href="{{ path('app_home') }}">
+                        <img class="brand-logo" src="{{ asset('prime-care-logo.png') }}" alt="Prime Care">
+                    </a>
+
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#praticienNavbar" aria-controls="praticienNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="praticienNavbar">
+                        <ul class="navbar-nav me-auto align-items-lg-center gap-lg-2">
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_dashboard') }}">Espace praticien</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_ordonnance_index') }}">Ordonnances</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_rendez_vous_index') }}">Rendez-vous</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_praticien_index') }}">Praticiens</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_service_index') }}">Services</a>
+                            </li>
+                        </ul>
+
+                        <div class="d-flex flex-nowrap align-items-center gap-2 mt-3 mt-lg-0 nav-actions">
+                            <a href="{{ path('app_ordonnance_new') }}" class="btn btn-primary btn-sm">
+                                Nouvelle ordonnance
+                            </a>
+                            <span class="text-secondary small px-1 nav-user">{{ app.user.userIdentifier }}</span>
+                            <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-sm">
+                                Déconnexion
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        {% else %}
+            <nav class="navbar navbar-expand-lg bg-white border-bottom mb-4">
+                <div class="container">
+                    <a class="navbar-brand fw-semibold text-dark" href="{{ path('app_home') }}">
+                        <img class="brand-logo" src="{{ asset('prime-care-logo.png') }}" alt="Prime Care">
+                    </a>
+
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+
+                    <div class="collapse navbar-collapse" id="mainNavbar">
+                        <ul class="navbar-nav me-auto align-items-lg-center gap-lg-2">
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_praticien_index') }}">Praticiens</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" href="{{ path('app_service_index') }}">Services</a>
+                            </li>
+
+                            {% if is_granted('ROLE_USER') %}
+                                {% if not is_granted('ROLE_ADMIN') %}
+                                    <li class="nav-item"><a class="nav-link text-dark" href="{{ path('app_dashboard') }}">{{ is_granted('ROLE_PRATICIEN') ? 'Espace praticien' : 'Mon espace' }}</a></li>
+                                {% endif %}
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" href="{{ path('app_rendez_vous_index') }}">
+                                        {{ is_granted('ROLE_ADMIN') or is_granted('ROLE_PRATICIEN') ? 'Rendez-vous' : 'Mes rendez-vous' }}
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark" href="{{ path('app_ordonnance_index') }}">
+                                        {{ is_granted('ROLE_ADMIN') or is_granted('ROLE_PRATICIEN') ? 'Ordonnances' : 'Mes ordonnances' }}
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+
+                        <div class="d-flex flex-nowrap align-items-center gap-2 mt-3 mt-lg-0 nav-actions">
+                            {% if is_granted('ROLE_USER') %}
+                                {% if not is_granted('ROLE_PRATICIEN') and not is_granted('ROLE_ADMIN') %}
+                                    <a href="{{ path('app_rendez_vous_new') }}" class="btn btn-primary btn-sm">Prendre rendez-vous</a>
+                                {% elseif is_granted('ROLE_PRATICIEN') %}
+                                    <a href="{{ path('app_ordonnance_new') }}" class="btn btn-primary btn-sm">Nouvelle ordonnance</a>
+                                {% endif %}
+                                <span class="text-secondary small px-1 nav-user">{{ app.user.userIdentifier }}</span>
+                                <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-sm">
+                                    Déconnexion
+                                </a>
+                            {% else %}
+                                <a href="{{ path('app_login') }}" class="btn btn-outline-primary btn-sm">
+                                    Connexion
+                                </a>
+                                <a href="{{ path('app_register') }}" class="btn btn-primary btn-sm">
+                                    Inscription
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </nav>
+        {% endif %}
+
+        <main class="container pb-5">
+            {% for label, messages in app.flashes %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ label == 'error' ? 'danger' : label }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+
+            {% block body %}{% endblock %}
+        </main>
+    </body>
+</html>

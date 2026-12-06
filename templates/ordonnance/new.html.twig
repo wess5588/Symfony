@@ -1,0 +1,13 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouvelle ordonnance · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="pc-form-page">
+        <div class="mc-page-heading">
+            <div><span class="mc-eyebrow">Prime Care · Suivi médical</span><h1 class="mt-2">Nouvelle ordonnance</h1><p class="text-secondary mb-0">Rédigez une prescription et associez-la au bon patient.</p></div>
+            <a class="btn btn-outline-secondary" href="{{ path('app_ordonnance_index') }}">Retour aux ordonnances</a>
+        </div>
+        {{ include('ordonnance/_form.html.twig') }}
+    </div>
+{% endblock %}

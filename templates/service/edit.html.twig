@@ -1,0 +1,8 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier {{ service.titre }} · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Catalogue</span><h1 class="mt-2">Modifier le service</h1><p class="text-secondary mb-0">Modifiez les informations visibles dans le catalogue.</p></div><a class="btn btn-outline-secondary" href="{{ path('app_service_show', {'id': service.id}) }}">Retour au service</a></div>
+    <div class="mc-edit-layout"><section class="mc-edit-panel"><div class="mc-panel-heading"><div class="mc-panel-icon">✚</div><div><h2 class="h5 mb-1">Détails du service</h2><p class="text-secondary small mb-0">Titre, tarif, durée et illustration.</p></div></div>{{ include('service/_form.html.twig', {'button_label': 'Enregistrer les modifications'}) }}</section><aside class="mc-danger-panel"><div><span class="mc-eyebrow">Zone sensible</span><h2 class="h5 mt-2">Supprimer ce service</h2><p class="text-secondary small">Il sera retiré du catalogue.</p></div>{{ include('service/_delete_form.html.twig') }}</aside></div>
+{% endblock %}

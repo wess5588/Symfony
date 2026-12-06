@@ -1,0 +1,71 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Espace praticien · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="mc-page-heading">
+        <div>
+            <span class="mc-eyebrow">Prime Care · Espace praticien</span>
+            <h1 class="mt-2">Bonjour Dr. {{ praticien.prenom }} {{ praticien.nom }}</h1>
+            <p class="text-secondary mb-0">Votre planning, vos patients et vos prescriptions.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{{ path('app_rendez_vous_new') }}">Nouveau rendez-vous</a><a class="btn btn-primary" href="{{ path('app_ordonnance_new') }}">Nouvelle ordonnance</a></div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="pc-stat-card"><span class="pc-stat-icon">◷</span><div><span class="text-secondary small">Rendez-vous à venir</span><strong>{{ upcoming_appointments|length }}</strong></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="pc-stat-card"><span class="pc-stat-icon">♙</span><div><span class="text-secondary small">Patients examinés</span><strong>{{ patient_count }}</strong></div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="pc-stat-card"><span class="pc-stat-icon">＋</span><div><span class="text-secondary small">Ordonnances émises</span><strong>{{ prescriptions|length }}</strong></div></div></div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <section class="pc-dashboard-panel h-100">
+                <div class="mb-3"><span class="mc-eyebrow">Votre planning</span><h2 class="h4 mt-1 mb-0">Prochains rendez-vous</h2></div>
+                <div class="pc-dashboard-list pc-timeline">
+                    {% for appointment in upcoming_appointments %}
+                        <a class="pc-timeline-item" href="{{ path('app_rendez_vous_show', {id: appointment.id}) }}">
+                            <span class="pc-date-tile"><strong>{{ appointment.dateHeure|date('d') }}</strong><span>{{ appointment.dateHeure|date('M') }}</span></span>
+                            <span class="flex-grow-1"><strong>{{ appointment.patient ? appointment.patient.prenom ~ ' ' ~ appointment.patient.nom : 'Patient' }}</strong><small>{{ appointment.dateHeure|date('d/m/Y à H:i') }} · {{ appointment.service ? appointment.service.titre : 'Consultation' }}</small></span>
+                            <span class="mc-status {{ appointment.statut == 'confirme' ? 'is-confirmed' : '' }}">{{ appointment.statut|replace({'_':' '})|capitalize }}</span>
+                        </a>
+                    {% else %}
+                        <div class="pc-dashboard-empty"><p class="mb-0">Aucun rendez-vous à venir.</p></div>
+                    {% endfor %}
+                </div>
+                <a class="pc-text-link d-inline-block mt-3" href="{{ path('app_rendez_vous_index') }}">Voir tous les rendez-vous →</a>
+            </section>
+        </div>
+
+        <div class="col-lg-6">
+            <section class="pc-dashboard-panel h-100">
+                <div class="mb-3"><span class="mc-eyebrow">Historique médical</span><h2 class="h4 mt-1 mb-0">Patients examinés</h2></div>
+                <div class="pc-dashboard-list">
+                    {% for appointment in past_appointments|slice(0, 8) %}
+                        <a class="pc-prescription-row" href="{{ path('app_rendez_vous_show', {id: appointment.id}) }}">
+                            <span class="pc-date-tile"><strong>{{ appointment.dateHeure|date('d') }}</strong><span>{{ appointment.dateHeure|date('M Y') }}</span></span>
+                            <span class="flex-grow-1"><strong>{{ appointment.patient ? appointment.patient.prenom ~ ' ' ~ appointment.patient.nom : 'Patient' }}</strong><small>{{ appointment.dateHeure|date('d/m/Y à H:i') }}{% if appointment.service %} · {{ appointment.service.titre }}{% endif %}</small></span>
+                            <span aria-hidden="true">→</span>
+                        </a>
+                    {% else %}
+                        <div class="pc-dashboard-empty"><p class="mb-0">Les consultations passées apparaîtront ici.</p></div>
+                    {% endfor %}
+                </div>
+                <a class="pc-text-link d-inline-block mt-3" href="{{ path('app_rendez_vous_index') }}">Consulter l’historique →</a>
+            </section>
+        </div>
+
+        <div class="col-12">
+            <section class="pc-dashboard-panel">
+                <div class="d-flex align-items-center justify-content-between gap-3 mb-3"><div><span class="mc-eyebrow">Prescriptions</span><h2 class="h4 mt-1 mb-0">Ordonnances émises</h2></div><a class="pc-text-link" href="{{ path('app_ordonnance_index') }}">Tout voir →</a></div>
+                <div class="pc-dashboard-list">
+                    {% for prescription in prescriptions|slice(0, 6) %}
+                        <a class="pc-prescription-row" href="{{ path('app_ordonnance_show', {id: prescription.id}) }}"><span class="pc-prescription-icon">＋</span><span class="flex-grow-1"><strong>{{ prescription.titre }}</strong><small>{{ prescription.patient ? prescription.patient.prenom ~ ' ' ~ prescription.patient.nom : 'Patient' }} · {{ prescription.dateCreation|date('d/m/Y') }}</small></span><span aria-hidden="true">→</span></a>
+                    {% else %}
+                        <div class="pc-dashboard-empty"><p class="mb-0">Vous n’avez pas encore émis d’ordonnance.</p></div>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+{% endblock %}

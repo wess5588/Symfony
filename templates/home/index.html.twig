@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Prime Care · Des soins pensés pour vous{% endblock %}
+
+{% block body %}
+    {% set healthFacts = [
+        {'text': 'Toute activité physique compte : marcher, faire du vélo, danser ou même les tâches quotidiennes.', 'source': 'Organisation mondiale de la Santé', 'url': 'https://www.who.int/europe/news-room/fact-sheets/item/everyday-actions-for-better-health-who-recommendations'},
+        {'text': 'Pour les adultes, l’OMS recommande 150 à 300 minutes d’activité physique modérée par semaine.', 'source': 'Organisation mondiale de la Santé', 'url': 'https://www.who.int/europe/news-room/fact-sheets/item/physical-activity'},
+        {'text': 'Un peu d’activité vaut mieux que pas d’activité : chaque mouvement peut contribuer au bien-être.', 'source': 'Organisation mondiale de la Santé', 'url': 'https://www.who.int/europe/publications/i/item/9789240014886'},
+        {'text': 'Pour les enfants et adolescents, l’OMS recommande en moyenne 60 minutes d’activité physique modérée par jour.', 'source': 'Organisation mondiale de la Santé', 'url': 'https://www.who.int/europe/news-room/fact-sheets/item/physical-activity'}
+    ] %}
+    <section class="pc-hero">
+        <div class="pc-hero-copy"><span class="mc-soft-badge">Votre santé, notre priorité</span><h1>Des soins de qualité, <span>plus proches de vous.</span></h1><p>Découvrez une équipe attentive, des services adaptés et un suivi médical simplifié, au même endroit.</p><div class="d-flex flex-wrap gap-3 mt-4"><a class="btn btn-primary btn-lg" href="{{ is_granted('ROLE_USER') ? path('app_rendez_vous_new') : path('app_login') }}">{{ is_granted('ROLE_USER') ? 'Prendre rendez-vous' : 'Se connecter' }}</a><a class="btn btn-outline-secondary btn-lg" href="#services">Découvrir nos services</a></div><div class="pc-hero-trust"><span>✓ Une équipe de praticiens</span><span>✓ Un suivi simple et sécurisé</span></div></div>
+        <div class="pc-hero-art"><img src="{{ asset('medicloud/dr-img.png') }}" alt="Professionnelle de santé Prime Care"><div class="pc-hero-note"><span class="pc-note-icon">✚</span><div><strong>Votre santé au centre</strong><small>Un accompagnement à chaque étape</small></div></div></div>
+    </section>
+
+    <section class="pc-fact-section" aria-live="polite" data-facts="{{ healthFacts|json_encode|e('html_attr') }}">
+        <div class="pc-fact-icon">✦</div><div class="flex-grow-1"><span class="mc-eyebrow">Le saviez-vous ?</span><p class="pc-fact-text mb-1">{{ healthFacts[0].text }}</p><a class="pc-fact-source" href="{{ healthFacts[0].url }}" target="_blank" rel="noopener noreferrer">Source : {{ healthFacts[0].source }}</a></div><button class="btn btn-outline-secondary pc-fact-next" type="button" aria-label="Afficher un autre fait">Un autre fait <span aria-hidden="true">↻</span></button>
+    </section>
+
+    <section class="pc-services-section" id="services"><div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Nos expertises</span><h2 class="mt-2">Des services pour prendre soin de vous</h2><p class="text-secondary mb-0">Une prise en charge professionnelle, adaptée à vos besoins.</p></div><a class="btn btn-outline-secondary" href="{{ path('app_service_index') }}">Tous les services</a></div>
+        <div class="row g-4">{% for service in services|slice(0, 6) %}<div class="col-sm-6 col-xl-4"><article class="mc-card pc-service-card"><div class="pc-service-mark">✚</div><div class="p-4 pt-3"><h3 class="h5">{{ service.titre }}</h3><p class="text-secondary">{{ service.description|default('Un accompagnement adapté, assuré par notre équipe médicale.')|length > 105 ? service.description|slice(0, 105) ~ '…' : service.description|default('Un accompagnement adapté, assuré par notre équipe médicale.') }}</p><a class="pc-text-link" href="{{ path('app_service_show', {'id': service.id}) }}">En savoir plus <span aria-hidden="true">→</span></a></div></article></div>{% else %}<div class="col-12"><div class="card p-4 text-center text-secondary">Nos services seront bientôt disponibles.</div></div>{% endfor %}</div>
+    </section>
+    <section class="pc-bottom-cta"><div><span class="mc-eyebrow">Prime Care</span><h2 class="h3 mt-2 mb-2">Prêt à prendre soin de vous ?</h2><p class="mb-0">Accédez à votre espace pour gérer vos rendez-vous et votre suivi.</p></div><a class="btn btn-primary" href="{{ is_granted('ROLE_USER') ? path('app_rendez_vous_new') : path('app_login') }}">{{ is_granted('ROLE_USER') ? 'Prendre rendez-vous' : 'Se connecter' }}</a></section>
+{% endblock %}

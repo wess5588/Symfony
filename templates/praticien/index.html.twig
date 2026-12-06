@@ -1,0 +1,20 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Praticien index{% endblock %}
+
+{% block body %}
+    <div class="mc-page-heading">
+        <div><span class="mc-eyebrow">Prime Care · Notre équipe</span><h1 class="mt-2">Rencontrez nos praticiens</h1><p class="text-secondary mb-0">Des professionnels à votre écoute, pour des soins adaptés.</p></div>
+        {% if is_granted('ROLE_ADMIN') %}<a class="btn btn-primary" href="{{ path('app_praticien_new') }}">Ajouter un praticien</a>{% endif %}
+    </div>
+    <div class="row g-4">
+        {% for praticien in praticiens %}
+            <div class="col-sm-6 col-xl-4"><article class="mc-card">
+                <div class="p-4 pb-0 d-flex justify-content-between align-items-start"><span class="mc-soft-badge">{{ praticien.specialite }}</span>{% if praticien.photo %}<img class="mc-avatar" src="{{ asset('uploads/praticiens/' ~ praticien.photo) }}" alt="{{ praticien.nom }} {{ praticien.prenom }}">{% else %}<div class="mc-avatar d-grid place-items-center text-secondary">MC</div>{% endif %}</div>
+                <div class="p-4"><h2 class="h4 mb-1">Dr. {{ praticien.prenom }} {{ praticien.nom }}</h2><p class="text-secondary mb-3">{{ praticien.telephone }}</p><div class="d-flex gap-2"><a class="btn btn-primary btn-sm" href="{{ path('app_praticien_show', {'id': praticien.id}) }}">Voir le profil</a>{% if is_granted('ROLE_ADMIN') %}<a class="btn btn-outline-secondary btn-sm" href="{{ path('app_praticien_edit', {'id': praticien.id}) }}">Modifier</a>{% endif %}</div></div>
+            </article></div>
+        {% else %}
+            <div class="col-12"><div class="card p-5 text-center text-secondary">Aucun praticien n’est disponible pour le moment.</div></div>
+        {% endfor %}
+    </div>
+{% endblock %}

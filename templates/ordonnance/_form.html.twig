@@ -1,0 +1,12 @@
+{{ form_start(form, {'attr': {'class': 'pc-form-card'}}) }}
+    {% if form_errors(form) %}<div class="alert alert-danger">{{ form_errors(form) }}</div>{% endif %}
+    <div class="pc-form-intro"><span class="pc-prescription-icon">＋</span><div><h2 class="h5 mb-1">Informations de l’ordonnance</h2><p class="text-secondary mb-0">Les champs marqués d’un astérisque sont requis.</p></div></div>
+    <div class="row g-3">
+        <div class="col-12">{{ form_row(form.titre, {'label': 'Titre de l’ordonnance', 'attr': {'class': 'form-control', 'placeholder': 'Ex. Consultation cardiologique'}}) }}</div>
+        <div class="col-12">{{ form_row(form.contenu, {'label': 'Prescription et consignes', 'attr': {'class': 'form-control pc-prescription-textarea', 'placeholder': 'Saisissez les médicaments, posologies et consignes…', 'rows': 7}}) }}</div>
+        <div class="col-md-6">{{ form_row(form.dateCreation, {'label': 'Date de création', 'attr': {'class': 'form-control'}}) }}</div>
+        <div class="col-md-6">{{ form_row(form.patient, {'label': 'Patient', 'attr': {'class': 'form-select'}}) }}</div>
+        {% if form.praticien is defined %}<div class="col-md-6">{{ form_row(form.praticien, {'label': 'Praticien', 'attr': {'class': 'form-select'}}) }}</div>{% endif %}
+    </div>
+    <div class="pc-form-actions"><a class="btn btn-outline-secondary" href="{{ path('app_ordonnance_index') }}">Annuler</a><button class="btn btn-primary">{{ button_label|default('Créer l’ordonnance') }}</button></div>
+{{ form_end(form) }}

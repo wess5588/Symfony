@@ -1,0 +1,75 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Nouveau rendez-vous · Prime Care{% endblock %}
+
+{% block body %}
+    <div class="pc-form-page">
+        <div class="mc-page-heading"><div><span class="mc-eyebrow">Prime Care · Planning</span><h1 class="mt-2">Nouveau rendez-vous</h1><p class="text-secondary mb-0">Planifiez une consultation avec le patient.</p></div><a class="btn btn-outline-secondary" href="{{ path('app_rendez_vous_index') }}">Retour au planning</a></div>
+        {{ include('rendez_vous/_form.html.twig') }}
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const serviceSelect = document.getElementById('rendez_vous_service');
+            const praticienSelect = document.getElementById('rendez_vous_praticien');
+
+            if (!serviceSelect || !praticienSelect) {
+                return;
+            }
+
+            const selectedPraticien = praticienSelect.value;
+            const setPlaceholder = (text) => {
+                praticienSelect.innerHTML = '';
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = text;
+                praticienSelect.appendChild(opt);
+            };
+
+            const refreshPraticiens = async (preserveSelection = false) => {
+                const serviceId = serviceSelect.value;
+
+                if (!serviceId) {
+                    setPlaceholder('Choose a service first');
+                    return;
+                }
+
+                setPlaceholder('Loading practitioners...');
+
+                const url = new URL('{{ path('app_rendez_vous_available_praticiens') }}', window.location.origin);
+                url.searchParams.set('serviceId', serviceId);
+
+                try {
+                    const response = await fetch(url, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    });
+                    if (!response.ok) {
+                        throw new Error('Network error');
+                    }
+
+                    const doctors = await response.json();
+                    if (!Array.isArray(doctors) || doctors.length === 0) {
+                        setPlaceholder('No practitioner found for this specialty');
+                        return;
+                    }
+
+                    setPlaceholder('Choose a practitioner');
+                    for (const doc of doctors) {
+                        const option = document.createElement('option');
+                        option.value = doc.id;
+                        option.textContent = doc.label;
+                        if (preserveSelection && String(doc.id) === selectedPraticien) {
+                            option.selected = true;
+                        }
+                        praticienSelect.appendChild(option);
+                    }
+                } catch (err) {
+                    setPlaceholder('Unable to load practitioners. Refresh and try again.');
+                }
+            };
+
+            serviceSelect.addEventListener('change', () => refreshPraticiens(false));
+            refreshPraticiens(true);
+        });
+    </script>
+{% endblock %}

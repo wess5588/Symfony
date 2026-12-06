@@ -22,10 +22,26 @@ final class ServiceController extends AbstractController
     private const SERVICES_UPLOAD_DIR = 'public/uploads/services';
 
     #[Route(name: 'app_service_index', methods: ['GET'])]
-    public function index(ServiceRepository $serviceRepository): Response
+    public function index(Request $request, ServiceRepository $serviceRepository): Response
     {
+        $q = trim($request->query->getString('q'));
+        $maxPrixRaw = trim($request->query->getString('maxPrix'));
+        $maxDureeRaw = trim($request->query->getString('maxDuree'));
+
+        $maxPrix = ($maxPrixRaw !== '' && is_numeric($maxPrixRaw) && (float) $maxPrixRaw >= 0)
+            ? (float) $maxPrixRaw
+            : null;
+        $maxDuree = ($maxDureeRaw !== '' && ctype_digit($maxDureeRaw) && (int) $maxDureeRaw > 0)
+            ? (int) $maxDureeRaw
+            : null;
+
         return $this->render('service/index.html.twig', [
-            'services' => $serviceRepository->findAll(),
+            'services' => $serviceRepository->search($q, $maxPrix, $maxDuree),
+            'filters' => [
+                'q' => $q,
+                'maxPrix' => $maxPrix !== null ? (string) $maxPrix : '',
+                'maxDuree' => $maxDuree !== null ? (string) $maxDuree : '',
+            ],
         ]);
     }
 
@@ -67,7 +83,7 @@ final class ServiceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_service_show', methods: ['GET'])]
+    #[Route('/{id}', name: 'app_service_show',requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Service $service): Response
     {
         return $this->render('service/show.html.twig', [
@@ -75,7 +91,7 @@ final class ServiceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_service_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'app_service_edit',requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function edit(Request $request, Service $service, EntityManagerInterface $entityManager, Filesystem $filesystem): Response
     {
@@ -116,7 +132,7 @@ final class ServiceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_service_delete', methods: ['POST'])]
+    #[Route('/{id}', name: 'app_service_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function delete(Request $request, Service $service, EntityManagerInterface $entityManager, Filesystem $filesystem): Response
     {

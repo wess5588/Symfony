@@ -14,6 +14,7 @@ use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Regex;
 
 class PraticienType extends AbstractType
 {
@@ -60,14 +61,24 @@ class PraticienType extends AbstractType
                     ? [
                         new NotBlank(message: 'Please enter an initial password.'),
                         new Length(
-                            min: 6,
+                            min: 8,
+                            max: 4096,
                             minMessage: 'Password must be at least {{ limit }} characters.',
+                        ),
+                        new Regex(
+                            pattern: '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/',
+                            message: 'Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.',
                         ),
                     ]
                     : [
                         new Length(
-                            min: 6,
+                            min: 8,
+                            max: 4096,
                             minMessage: 'Password must be at least {{ limit }} characters.',
+                        ),
+                        new Regex(
+                            pattern: '/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/',
+                            message: 'Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.',
                         ),
                     ],
             ])

@@ -57,9 +57,10 @@
                                 Nouvelle ordonnance
                             </a>
                             <span class="text-secondary small px-1 nav-user">{{ app.user.userIdentifier }}</span>
-                            <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-sm">
-                                Déconnexion
-                            </a>
+                            <form method="post" action="{{ logout_path() }}" class="d-inline">
+                                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Déconnexion</button>
+                            </form>
                         </div>
                     </div>
                 </div>
@@ -109,9 +110,10 @@
                                     <a href="{{ path('app_ordonnance_new') }}" class="btn btn-primary btn-sm">Nouvelle ordonnance</a>
                                 {% endif %}
                                 <span class="text-secondary small px-1 nav-user">{{ app.user.userIdentifier }}</span>
-                                <a href="{{ path('app_logout') }}" class="btn btn-outline-secondary btn-sm">
-                                    Déconnexion
-                                </a>
+                                <form method="post" action="{{ logout_path() }}" class="d-inline">
+                                    <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
+                                    <button type="submit" class="btn btn-outline-secondary btn-sm">Déconnexion</button>
+                                </form>
                             {% else %}
                                 <a href="{{ path('app_login') }}" class="btn btn-outline-primary btn-sm">
                                     Connexion

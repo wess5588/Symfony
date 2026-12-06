@@ -6,6 +6,7 @@ use App\Repository\PraticienRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: PraticienRepository::class)]
 class Praticien
@@ -16,15 +17,25 @@ class Praticien
     private ?int $id = null;
 
     #[ORM\Column(length: 100)]
+    #[Assert\NotBlank(message: 'Le nom est obligatoire.')]
+    #[Assert\Length(min: 2, max: 100)]
+    #[Assert\Regex(pattern: '/^[\p{L}\s\-\']+$/u', message: 'Le nom contient des caractères non autorisés.')]
     private ?string $nom = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank(message: 'Le prénom est obligatoire.')]
+    #[Assert\Length(min: 2, max: 150)]
+    #[Assert\Regex(pattern: '/^[\p{L}\s\-\']+$/u', message: 'Le prénom contient des caractères non autorisés.')]
     private ?string $prenom = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank(message: 'La spécialité est obligatoire.')]
+    #[Assert\Length(max: 150)]
     private ?string $specialite = null;
 
     #[ORM\Column(length: 11, nullable: true)]
+    #[Assert\Length(max: 11, maxMessage: 'Le téléphone ne peut pas dépasser {{ limit }} caractères.')]
+    #[Assert\Regex(pattern: '/^[0-9+\s]*$/', message: 'Le numéro de téléphone est invalide.')]
     private ?string $telephone = null;
 
     #[ORM\Column(length: 255, nullable: true)]

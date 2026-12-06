@@ -24,10 +24,18 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class PraticienController extends AbstractController
 {
     #[Route(name: 'app_praticien_index', methods: ['GET'])]
-    public function index(PraticienRepository $praticienRepository): Response
+    public function index(Request $request, PraticienRepository $praticienRepository): Response
     {
+        $q = trim($request->query->getString('q'));
+        $specialite = trim($request->query->getString('specialite'));
+
         return $this->render('praticien/index.html.twig', [
-            'praticiens' => $praticienRepository->findAll(),
+            'praticiens' => $praticienRepository->search($q, $specialite !== '' ? $specialite : null),
+            'specialites' => $praticienRepository->findDistinctSpecialites(),
+            'filters' => [
+                'q' => $q,
+                'specialite' => $specialite,
+            ],
         ]);
     }
 
@@ -58,24 +66,37 @@ final class PraticienController extends AbstractController
             $email = trim((string) $form->get('email')->getData());
             $plainPassword = (string) $form->get('plainPassword')->getData();
 
-            $user = new User();
-            $user->setEmail($email);
-            $user->setRoles(['ROLE_PRATICIEN']);
-            $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
-
-            $entityManager->persist($user);
-            $praticien->setUser($user);
-
             /** @var UploadedFile|null $photoFile */
             $photoFile = $form->get('photo')->getData();
+            $uploadedPhoto = null;
             if ($photoFile instanceof UploadedFile) {
-                $praticien->setPhoto($this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory));
+                try {
+                    $uploadedPhoto = $this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory);
+                } catch (FileException|\RuntimeException) {
+                    $form->get('photo')->addError(new FormError('La photo n’a pas pu être enregistrée. Veuillez réessayer avec une image valide.'));
+                }
             }
 
-            $entityManager->persist($praticien);
-            $entityManager->flush();
+            if ($form->isValid()) {
+                $user = new User();
+                $user->setEmail($email);
+                $user->setNom((string) $praticien->getNom());
+                $user->setPrenom((string) $praticien->getPrenom());
+                $user->setRoles(['ROLE_PRATICIEN']);
+                $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
 
-            return $this->redirectToRoute('app_praticien_index', [], Response::HTTP_SEE_OTHER);
+                $entityManager->persist($user);
+                $praticien->setUser($user);
+
+                if ($uploadedPhoto !== null) {
+                    $praticien->setPhoto($uploadedPhoto);
+                }
+
+                $entityManager->persist($praticien);
+                $entityManager->flush();
+
+                return $this->redirectToRoute('app_praticien_index', [], Response::HTTP_SEE_OTHER);
+            }
         }
 
         return $this->render('praticien/new.html.twig', [
@@ -84,7 +105,7 @@ final class PraticienController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_praticien_show', methods: ['GET'])]
+    #[Route('/{id}', name: 'app_praticien_show',requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Praticien $praticien): Response
     {
         return $this->render('praticien/show.html.twig', [
@@ -92,7 +113,7 @@ final class PraticienController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_praticien_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'app_praticien_edit',requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function edit(
         Request $request,
@@ -124,30 +145,43 @@ final class PraticienController extends AbstractController
             $email = trim((string) $form->get('email')->getData());
             $plainPassword = (string) $form->get('plainPassword')->getData();
 
-            if (!$user instanceof User) {
-                $user = new User();
-                $user->setRoles(['ROLE_PRATICIEN']);
-                $entityManager->persist($user);
-                $praticien->setUser($user);
-            }
-
-            $user->setEmail($email);
-            if ($plainPassword !== '') {
-                $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
-            }
-
             /** @var UploadedFile|null $photoFile */
             $photoFile = $form->get('photo')->getData();
+            $uploadedPhoto = null;
             if ($photoFile instanceof UploadedFile) {
-                $praticien->setPhoto($this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory));
-                $this->removePhoto($oldPhoto, $filesystem, $praticiensDirectory);
-            } else {
-                $praticien->setPhoto($oldPhoto);
+                try {
+                    $uploadedPhoto = $this->uploadPhoto($photoFile, $filesystem, $praticiensDirectory);
+                } catch (FileException|\RuntimeException) {
+                    $form->get('photo')->addError(new FormError('La photo n’a pas pu être enregistrée. Veuillez réessayer avec une image valide.'));
+                }
             }
 
-            $entityManager->flush();
+            if ($form->isValid()) {
+                if (!$user instanceof User) {
+                    $user = new User();
+                    $user->setRoles(['ROLE_PRATICIEN']);
+                    $entityManager->persist($user);
+                    $praticien->setUser($user);
+                }
 
-            return $this->redirectToRoute('app_praticien_index', [], Response::HTTP_SEE_OTHER);
+                $user->setEmail($email);
+                $user->setNom((string) $praticien->getNom());
+                $user->setPrenom((string) $praticien->getPrenom());
+                if ($plainPassword !== '') {
+                    $user->setPassword($passwordHasher->hashPassword($user, $plainPassword));
+                }
+
+                if ($uploadedPhoto !== null) {
+                    $praticien->setPhoto($uploadedPhoto);
+                    $this->removePhoto($oldPhoto, $filesystem, $praticiensDirectory);
+                } else {
+                    $praticien->setPhoto($oldPhoto);
+                }
+
+                $entityManager->flush();
+
+                return $this->redirectToRoute('app_praticien_index', [], Response::HTTP_SEE_OTHER);
+            }
         }
 
         return $this->render('praticien/edit.html.twig', [
@@ -156,7 +190,7 @@ final class PraticienController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_praticien_delete', methods: ['POST'])]
+    #[Route('/{id}', name: 'app_praticien_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function delete(
         Request $request,

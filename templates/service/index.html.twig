@@ -18,6 +18,29 @@
         <div><span class="mc-eyebrow">Prime Care · Soins</span><h1 class="mt-2">Nos services médicaux</h1><p class="text-secondary mb-0">Choisissez le soin qui vous convient et prenez rendez-vous.</p></div>
         {% if is_granted('ROLE_ADMIN') %}<a class="btn btn-primary" href="{{ path('app_service_new') }}">Ajouter un service</a>{% endif %}
     </div>
+
+    <form method="get" action="{{ path('app_service_index') }}" class="card p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="service-filter-q" class="form-label small text-secondary mb-1">Mot-clé</label>
+                <input id="service-filter-q" type="search" name="q" value="{{ filters.q|default('') }}" class="form-control" maxlength="100" placeholder="Ex : Cardiologie, consultation…">
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label for="service-filter-prix" class="form-label small text-secondary mb-1">Prix max (TND)</label>
+                <input id="service-filter-prix" type="number" name="maxPrix" value="{{ filters.maxPrix|default('') }}" class="form-control" min="0" step="1" placeholder="Ex : 120">
+            </div>
+            <div class="col-sm-6 col-md-2">
+                <label for="service-filter-duree" class="form-label small text-secondary mb-1">Durée max (min)</label>
+                <input id="service-filter-duree" type="number" name="maxDuree" value="{{ filters.maxDuree|default('') }}" class="form-control" min="1" max="480" step="5" placeholder="Ex : 45">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filtrer</button>
+                {% if filters.q or filters.maxPrix or filters.maxDuree %}
+                    <a href="{{ path('app_service_index') }}" class="btn btn-outline-secondary">Réinitialiser</a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
     <div class="row g-4">
         {% for service in services %}
             <div class="col-md-6 col-xl-4"><article class="mc-card">

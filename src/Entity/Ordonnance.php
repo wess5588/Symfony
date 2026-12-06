@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\OrdonnanceRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: OrdonnanceRepository::class)]
 class Ordonnance
@@ -15,12 +16,17 @@ class Ordonnance
     private ?int $id = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank(message: 'Le titre de l’ordonnance est obligatoire.')]
+    #[Assert\Length(min: 3, max: 150)]
     private ?string $titre = null;
 
     #[ORM\Column(type: Types::TEXT)]
+    #[Assert\NotBlank(message: 'Le contenu de l’ordonnance est obligatoire.')]
+    #[Assert\Length(min: 5, max: 5000)]
     private ?string $contenu = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'La date de création est obligatoire.')]
     private ?\DateTime $dateCreation = null;
 
     #[ORM\ManyToOne(inversedBy: 'ordonnances')]

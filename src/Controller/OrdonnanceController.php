@@ -75,7 +75,7 @@ final class OrdonnanceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_ordonnance_show', methods: ['GET'])]
+    #[Route('/{id}', name: 'app_ordonnance_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(Ordonnance $ordonnance): Response
     {
         $isAdmin = $this->isGranted('ROLE_ADMIN');
@@ -92,7 +92,7 @@ final class OrdonnanceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_ordonnance_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'app_ordonnance_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_PRATICIEN')]
     public function edit(
         Request $request,
@@ -126,7 +126,7 @@ final class OrdonnanceController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_ordonnance_delete', methods: ['POST'])]
+    #[Route('/{id}', name: 'app_ordonnance_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function delete(Request $request, Ordonnance $ordonnance, EntityManagerInterface $entityManager): Response
     {

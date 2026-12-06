@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\RendezVousRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: RendezVousRepository::class)]
 class RendezVous
@@ -15,12 +16,15 @@ class RendezVous
     private ?int $id = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'La date et l’heure sont obligatoires.')]
     private ?\DateTime $dateHeure = null;
 
     #[ORM\Column(length: 50)]
+    #[Assert\Choice(choices: ['en_attente', 'confirme', 'annule'], message: 'Statut invalide.')]
     private ?string $statut = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 1000, maxMessage: 'Le motif ne doit pas dépasser {{ limit }} caractères.')]
     private ?string $motif = null;
 
     #[ORM\ManyToOne(inversedBy: 'rendezVouses')]

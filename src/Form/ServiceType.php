@@ -5,6 +5,7 @@ namespace App\Form;
 use App\Entity\Service;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -27,8 +28,9 @@ class ServiceType extends AbstractType
             ->add('prix', NumberType::class, [
                 'label' => 'Prix',
             ])
-            ->add('duree', TextType::class, [
-                'label' => 'Durée',
+            ->add('duree', IntegerType::class, [
+                'label' => 'Durée (minutes)',
+                'attr' => ['min' => 1, 'max' => 480],
             ])
             ->add('image', FileType::class, [
                 'label' => 'Image (Fichier image)',

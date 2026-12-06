@@ -7,6 +7,30 @@
         <div><span class="mc-eyebrow">Prime Care · Notre équipe</span><h1 class="mt-2">Rencontrez nos praticiens</h1><p class="text-secondary mb-0">Des professionnels à votre écoute, pour des soins adaptés.</p></div>
         {% if is_granted('ROLE_ADMIN') %}<a class="btn btn-primary" href="{{ path('app_praticien_new') }}">Ajouter un praticien</a>{% endif %}
     </div>
+
+    <form method="get" action="{{ path('app_praticien_index') }}" class="card p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="praticien-filter-q" class="form-label small text-secondary mb-1">Nom ou prénom</label>
+                <input id="praticien-filter-q" type="search" name="q" value="{{ filters.q|default('') }}" class="form-control" maxlength="100" placeholder="Rechercher un praticien…">
+            </div>
+            <div class="col-md-4">
+                <label for="praticien-filter-spec" class="form-label small text-secondary mb-1">Spécialité</label>
+                <select id="praticien-filter-spec" name="specialite" class="form-select">
+                    <option value="">Toutes les spécialités</option>
+                    {% for spec in specialites %}
+                        <option value="{{ spec }}" {{ filters.specialite == spec ? 'selected' : '' }}>{{ spec }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filtrer</button>
+                {% if filters.q or filters.specialite %}
+                    <a href="{{ path('app_praticien_index') }}" class="btn btn-outline-secondary">Réinitialiser</a>
+                {% endif %}
+            </div>
+        </div>
+    </form>
     <div class="row g-4">
         {% for praticien in praticiens %}
             <div class="col-sm-6 col-xl-4"><article class="mc-card">

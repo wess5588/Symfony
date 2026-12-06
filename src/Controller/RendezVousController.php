@@ -197,7 +197,7 @@ final class RendezVousController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_rendez_vous_show', methods: ['GET'])]
+    #[Route('/{id}', name: 'app_rendez_vous_show',requirements: ['id' => '\d+'], methods: ['GET'])]
     public function show(RendezVous $rendezVou, PraticienRepository $praticienRepository): Response
     {
         $isAdmin = $this->isGranted('ROLE_ADMIN');
@@ -216,7 +216,7 @@ final class RendezVousController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/edit', name: 'app_rendez_vous_edit', methods: ['GET', 'POST'])]
+    #[Route('/{id}/edit', name: 'app_rendez_vous_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function edit(
         Request $request,
@@ -268,7 +268,7 @@ final class RendezVousController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}', name: 'app_rendez_vous_delete', methods: ['POST'])]
+    #[Route('/{id}', name: 'app_rendez_vous_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[IsGranted('ROLE_ADMIN')]
     public function delete(Request $request, RendezVous $rendezVou, EntityManagerInterface $entityManager): Response
     {

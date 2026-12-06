@@ -5,6 +5,7 @@ namespace App\Entity;
 use App\Repository\ServiceRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity(repositoryClass: ServiceRepository::class)]
 class Service
@@ -15,15 +16,23 @@ class Service
     private ?int $id = null;
 
     #[ORM\Column(length: 150)]
+    #[Assert\NotBlank(message: 'Le titre du service est obligatoire.')]
+    #[Assert\Length(min: 2, max: 150)]
     private ?string $titre = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Assert\Length(max: 2000)]
     private ?string $description = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'Le prix est obligatoire.')]
+    #[Assert\PositiveOrZero(message: 'Le prix doit être positif ou nul.')]
     private ?float $prix = null;
 
     #[ORM\Column]
+    #[Assert\NotNull(message: 'La durée est obligatoire.')]
+    #[Assert\Positive(message: 'La durée doit être strictement positive.')]
+    #[Assert\LessThanOrEqual(value: 480, message: 'La durée ne peut pas dépasser 480 minutes.')]
     private ?int $duree = null;
 
     #[ORM\Column(length: 255, nullable: true)]

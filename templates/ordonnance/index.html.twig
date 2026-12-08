@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ordonnance index{% endblock %}
+
+{% block body %}
+    <h1>Ordonnance index</h1>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Titre</th>
+                <th>Contenu</th>
+                <th>DateCreation</th>
+                <th>Praticien</th>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <th>Patient</th>
+                {% endif %}
+                <th>actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for ordonnance in ordonnances %}
+            <tr>
+                <td>{{ ordonnance.id }}</td>
+                <td>{{ ordonnance.titre }}</td>
+                <td>{{ ordonnance.contenu }}</td>
+                <td>{{ ordonnance.dateCreation ? ordonnance.dateCreation|date('Y-m-d H:i:s') : '' }}</td>
+                <td>{{ ordonnance.praticien ? ordonnance.praticien.nom ~ ' ' ~ ordonnance.praticien.prenom : '' }}</td>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <td>{{ ordonnance.patient ? ordonnance.patient.email : '' }}</td>
+                {% endif %}
+                <td>
+                    <a href="{{ path('app_ordonnance_show', {'id': ordonnance.id}) }}">show</a>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('app_ordonnance_edit', {'id': ordonnance.id}) }}">edit</a>
+                    {% endif %}
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="{{ is_granted('ROLE_ADMIN') ? 7 : 6 }}">no records found</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+    {% if is_granted('ROLE_ADMIN') %}
+        <a href="{{ path('app_ordonnance_new') }}">Create new</a>
+    {% endif %}
+{% endblock %}
